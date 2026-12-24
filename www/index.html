@@ -1,1 +1,4006 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0b0f1d">
+<title>Kronik Aether: Idle RPG</title>
+<style>
+  :root {
+    --bg-deep: #090d1a;
+    --bg-panel: #11182c;
+    --bg-card: #18223d;
+    --bg-card-hover: #1f2d4f;
+    --border: rgba(125, 162, 235, 0.18);
+    --border-bright: rgba(56, 189, 248, 0.45);
+    --text: #eef4ff;
+    --text-dim: #97a8c9;
+    --text-muted: #687a9e;
+    --aether: #38bdf8;
+    --aether-deep: #0284c7;
+    --gold: #fbbf24;
+    --gold-deep: #d97706;
+    --emerald: #34d399;
+    --crimson: #f87171;
+    --crimson-deep: #dc2626;
+    --purple: #c084fc;
+    --purple-deep: #7e22ce;
+    --radius: 14px;
+    --radius-sm: 10px;
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+    --shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+  }
 
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: var(--bg-deep);
+    color: var(--text);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, Ubuntu, "Helvetica Neue", Arial, sans-serif;
+    user-select: none;
+    -webkit-user-select: none;
+    touch-action: manipulation;
+  }
+
+  button, input, textarea {
+    font-family: inherit;
+    color: inherit;
+  }
+
+  input, textarea {
+    user-select: text;
+    -webkit-user-select: text;
+  }
+
+  /* ==================== LOADING SCREEN ==================== */
+  #loading-screen {
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    background: radial-gradient(circle at 50% 32%, #19254a 0%, #0b1021 60%, #060912 100%);
+    transition: opacity 0.4s ease, visibility 0.4s ease;
+  }
+
+  #loading-screen.hidden {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+  }
+
+  .load-emblem {
+    width: 120px;
+    height: 120px;
+    margin-bottom: 18px;
+    filter: drop-shadow(0 0 22px rgba(56, 189, 248, 0.55));
+    animation: floatY 2.6s ease-in-out infinite;
+  }
+
+  .load-title {
+    margin: 0;
+    font-size: 28px;
+    font-weight: 800;
+    letter-spacing: 0.8px;
+    background: linear-gradient(135deg, #f8fafc 0%, #7dd3fc 52%, #fbbf24 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    text-align: center;
+  }
+
+  .load-sub {
+    margin: 6px 0 24px;
+    font-size: 13px;
+    color: var(--text-dim);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+  }
+
+  .load-bar-wrap {
+    width: min(300px, 82vw);
+    height: 10px;
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(56, 189, 248, 0.3);
+    border-radius: 999px;
+    overflow: hidden;
+    box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.5);
+  }
+
+  .load-bar-fill {
+    width: 0%;
+    height: 100%;
+    background: linear-gradient(90deg, #0284c7, #38bdf8, #fbbf24);
+    border-radius: 999px;
+    transition: width 0.12s linear;
+    box-shadow: 0 0 12px rgba(56, 189, 248, 0.7);
+  }
+
+  .load-percent {
+    margin-top: 8px;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--aether);
+    letter-spacing: 1px;
+  }
+
+  .load-tip {
+    margin: 18px 0 22px;
+    max-width: 310px;
+    min-height: 36px;
+    text-align: center;
+    font-size: 12.5px;
+    line-height: 1.45;
+    color: var(--text-dim);
+  }
+
+  .load-skip-btn {
+    border: 1px solid rgba(56, 189, 248, 0.45);
+    background: rgba(56, 189, 248, 0.14);
+    color: #e0f2fe;
+    padding: 9px 22px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: transform 0.12s ease, background 0.15s ease;
+  }
+
+  .load-skip-btn:active {
+    transform: scale(0.95);
+    background: rgba(56, 189, 248, 0.25);
+  }
+
+  .load-version {
+    position: absolute;
+    bottom: calc(16px + var(--safe-bottom));
+    font-size: 11px;
+    color: var(--text-muted);
+    letter-spacing: 0.8px;
+  }
+
+  /* ==================== APP SHELL ==================== */
+  #app {
+    width: 100%;
+    height: 100%;
+    max-width: 520px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    background: var(--bg-deep);
+    position: relative;
+    overflow: hidden;
+    box-shadow: 0 0 40px rgba(0, 0, 0, 0.7);
+  }
+
+  /* TOP HUD */
+  .top-hud {
+    padding: calc(8px + var(--safe-top)) 10px 8px;
+    background: linear-gradient(180deg, #131c35 0%, #0e1528 100%);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    flex-shrink: 0;
+    z-index: 10;
+  }
+
+  .currency-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr 0.9fr;
+    gap: 6px;
+  }
+
+  .curr-pill {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background: rgba(9, 13, 26, 0.65);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 5px 9px;
+    min-width: 0;
+  }
+
+  .curr-icon {
+    width: 17px;
+    height: 17px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .curr-val {
+    font-size: 12.5px;
+    font-weight: 800;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .curr-gold .curr-val { color: var(--gold); }
+  .curr-gem .curr-val { color: var(--aether); }
+  .curr-soul .curr-val { color: var(--purple); }
+
+  .quick-nav {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 5px;
+  }
+
+  .qbtn {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    padding: 6px 2px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: rgba(24, 34, 61, 0.78);
+    cursor: pointer;
+    font-size: 10px;
+    font-weight: 700;
+    color: var(--text-dim);
+    transition: transform 0.1s ease, border-color 0.15s ease, background 0.15s ease;
+  }
+
+  .qbtn:active {
+    transform: scale(0.94);
+    background: var(--bg-card-hover);
+  }
+
+  .qbtn svg {
+    width: 18px;
+    height: 18px;
+  }
+
+  .badge {
+    position: absolute;
+    top: -4px;
+    right: -2px;
+    min-width: 16px;
+    height: 16px;
+    padding: 0 4px;
+    border-radius: 999px;
+    background: #ef4444;
+    color: #fff;
+    font-size: 9.5px;
+    font-weight: 800;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    border: 1.5px solid #0e1528;
+    box-shadow: 0 2px 6px rgba(239, 68, 68, 0.6);
+  }
+
+  .badge.show {
+    display: flex;
+  }
+
+  /* BUFF BAR */
+  .buff-strip {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    min-height: 0;
+  }
+
+  .buff-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 10px;
+    font-weight: 700;
+    padding: 2px 7px;
+    border-radius: 999px;
+    background: rgba(56, 189, 248, 0.15);
+    border: 1px solid rgba(56, 189, 248, 0.35);
+    color: #bae6fd;
+  }
+
+  .buff-chip.gold {
+    background: rgba(251, 191, 36, 0.15);
+    border-color: rgba(251, 191, 36, 0.4);
+    color: #fde68a;
+  }
+
+  .buff-chip.atk {
+    background: rgba(248, 113, 113, 0.16);
+    border-color: rgba(248, 113, 113, 0.42);
+    color: #fecaca;
+  }
+
+  /* ==================== ARENA ==================== */
+  .arena-wrap {
+    position: relative;
+    height: 39%;
+    min-height: 245px;
+    max-height: 330px;
+    flex-shrink: 0;
+    overflow: hidden;
+    background:
+      radial-gradient(circle at 75% 18%, rgba(56, 189, 248, 0.16) 0%, transparent 45%),
+      radial-gradient(circle at 20% 25%, rgba(168, 85, 247, 0.14) 0%, transparent 48%),
+      linear-gradient(180deg, #0b1124 0%, #151e3b 58%, #0d1326 62%, #090d1a 100%);
+    border-bottom: 1px solid var(--border);
+    cursor: pointer;
+  }
+
+  .arena-wrap.boss-mode {
+    background:
+      radial-gradient(circle at 60% 20%, rgba(239, 68, 68, 0.25) 0%, transparent 50%),
+      radial-gradient(circle at 20% 35%, rgba(217, 119, 6, 0.16) 0%, transparent 45%),
+      linear-gradient(180deg, #1a0b16 0%, #2a1222 58%, #160a14 62%, #09060d 100%);
+  }
+
+  .arena-wrap.shake {
+    animation: screenShake 0.18s linear;
+  }
+
+  .arena-bg-stars {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    overflow: hidden;
+  }
+
+  .star {
+    position: absolute;
+    width: 2px;
+    height: 2px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.65);
+    animation: twinkle 3s ease-in-out infinite;
+  }
+
+  .arena-ground {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 36%;
+    background: linear-gradient(180deg, rgba(30, 41, 74, 0.7) 0%, rgba(11, 15, 29, 0.95) 100%);
+    border-top: 2px solid rgba(125, 162, 235, 0.22);
+    pointer-events: none;
+  }
+
+  .arena-top-bar {
+    position: relative;
+    z-index: 4;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 10px 0;
+    gap: 8px;
+  }
+
+  .stage-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: rgba(9, 13, 26, 0.72);
+    border: 1px solid var(--border);
+    font-size: 12px;
+    font-weight: 800;
+  }
+
+  .stage-badge .wave-pill {
+    font-size: 10.5px;
+    color: var(--aether);
+    font-weight: 700;
+  }
+
+  .boss-alert-pill {
+    display: none;
+    align-items: center;
+    gap: 4px;
+    padding: 3px 9px;
+    border-radius: 999px;
+    background: rgba(220, 38, 38, 0.85);
+    color: #fff;
+    font-size: 10.5px;
+    font-weight: 800;
+    letter-spacing: 0.4px;
+    animation: pulseGlow 1.1s ease-in-out infinite;
+  }
+
+  .boss-alert-pill.show {
+    display: inline-flex;
+  }
+
+  .arena-ctrl-btn {
+    border: 1px solid rgba(251, 191, 36, 0.5);
+    background: rgba(217, 119, 6, 0.25);
+    color: #fde68a;
+    border-radius: 999px;
+    padding: 4px 10px;
+    font-size: 10.5px;
+    font-weight: 800;
+    cursor: pointer;
+  }
+
+  .arena-ctrl-btn.danger {
+    border-color: rgba(248, 113, 113, 0.55);
+    background: rgba(220, 38, 38, 0.25);
+    color: #fecaca;
+  }
+
+  .stats-mini-bar {
+    position: relative;
+    z-index: 4;
+    display: flex;
+    justify-content: space-between;
+    padding: 4px 12px 0;
+    font-size: 10.5px;
+    color: var(--text-dim);
+    pointer-events: none;
+  }
+
+  .stats-mini-bar strong {
+    color: #e2e8f0;
+  }
+
+  /* COMBAT STAGE */
+  .combat-stage {
+    position: absolute;
+    inset: 52px 0 46px 0;
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    padding: 0 22px 10px;
+    z-index: 3;
+    pointer-events: none;
+  }
+
+  .hero-slot {
+    position: relative;
+    width: 112px;
+    height: 120px;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+  }
+
+  .hero-svg-wrap {
+    width: 96px;
+    height: 104px;
+    animation: heroIdle 2.2s ease-in-out infinite;
+    filter: drop-shadow(0 8px 14px rgba(0, 0, 0, 0.55));
+    transform-origin: center bottom;
+  }
+
+  .hero-svg-wrap.attacking {
+    animation: heroSlash 0.22s ease-out;
+  }
+
+  .companions-row {
+    position: absolute;
+    top: -12px;
+    left: -8px;
+    display: flex;
+    gap: 2px;
+  }
+
+  .comp-mini {
+    width: 30px;
+    height: 30px;
+    animation: floatY 2.1s ease-in-out infinite;
+    filter: drop-shadow(0 0 6px rgba(56, 189, 248, 0.45));
+  }
+
+  .comp-mini:nth-child(2) { animation-delay: 0.4s; }
+  .comp-mini:nth-child(3) { animation-delay: 0.8s; }
+
+  .enemy-slot {
+    position: relative;
+    width: 150px;
+    height: 145px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-end;
+  }
+
+  .enemy-svg-wrap {
+    width: 120px;
+    height: 118px;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    animation: enemyIdle 2.4s ease-in-out infinite;
+    filter: drop-shadow(0 10px 18px rgba(0, 0, 0, 0.6));
+    transform-origin: center bottom;
+  }
+
+  .enemy-svg-wrap.is-boss {
+    width: 140px;
+    height: 132px;
+    filter: drop-shadow(0 0 22px rgba(239, 68, 68, 0.55));
+  }
+
+  .enemy-svg-wrap.hit {
+    animation: enemyHit 0.16s ease-out;
+  }
+
+  .enemy-svg-wrap.dead {
+    animation: enemyDeath 0.26s ease-in forwards;
+  }
+
+  .slash-arc {
+    position: absolute;
+    right: 26px;
+    bottom: 24px;
+    width: 90px;
+    height: 90px;
+    pointer-events: none;
+    opacity: 0;
+    z-index: 6;
+  }
+
+  .slash-arc.show {
+    animation: slashPop 0.22s ease-out forwards;
+  }
+
+  .enemy-hud {
+    position: absolute;
+    left: 10px;
+    right: 10px;
+    bottom: 6px;
+    z-index: 5;
+    background: rgba(9, 13, 26, 0.84);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 6px 9px;
+    pointer-events: none;
+  }
+
+  .enemy-hud-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 11.5px;
+    font-weight: 800;
+    margin-bottom: 4px;
+  }
+
+  .enemy-timer {
+    color: var(--crimson);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .hp-bar {
+    position: relative;
+    width: 100%;
+    height: 12px;
+    background: rgba(255, 255, 255, 0.08);
+    border-radius: 999px;
+    overflow: hidden;
+  }
+
+  .hp-fill {
+    height: 100%;
+    width: 100%;
+    background: linear-gradient(90deg, #10b981, #34d399);
+    border-radius: 999px;
+    transition: width 0.09s linear;
+  }
+
+  .hp-fill.boss {
+    background: linear-gradient(90deg, #dc2626, #f97316, #fbbf24);
+  }
+
+  .hp-text {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 9.5px;
+    font-weight: 800;
+    color: #fff;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9);
+  }
+
+  /* FLOATING FX */
+  #fx-layer {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    pointer-events: none;
+    z-index: 8;
+  }
+
+  .dmg-num {
+    position: absolute;
+    font-weight: 900;
+    font-size: 16px;
+    color: #fff;
+    text-shadow: 0 2px 6px rgba(0, 0, 0, 0.9);
+    animation: floatDmg 0.78s ease-out forwards;
+    will-change: transform, opacity;
+  }
+
+  .dmg-num.crit {
+    font-size: 22px;
+    color: #fde047;
+    text-shadow: 0 0 10px rgba(251, 191, 36, 0.8), 0 2px 4px #000;
+  }
+
+  .dmg-num.skill {
+    font-size: 20px;
+    color: #7dd3fc;
+    text-shadow: 0 0 10px rgba(56, 189, 248, 0.85), 0 2px 4px #000;
+  }
+
+  .dmg-num.gold-pop {
+    font-size: 13px;
+    color: #fbbf24;
+  }
+
+  .sparkle {
+    position: absolute;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    animation: sparkPop 0.52s ease-out forwards;
+  }
+
+  .tap-hint {
+    position: absolute;
+    top: 48px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 10px;
+    color: rgba(255, 255, 255, 0.36);
+    letter-spacing: 0.8px;
+    pointer-events: none;
+    z-index: 2;
+  }
+
+  /* ==================== SKILLS BAR ==================== */
+  .skills-bar {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr) auto;
+    gap: 5px;
+    padding: 7px 10px;
+    background: #0d1426;
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+
+  .skill-btn {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    padding: 5px 2px;
+    border-radius: 10px;
+    border: 1px solid rgba(56, 189, 248, 0.32);
+    background: linear-gradient(180deg, #1b2847 0%, #121b33 100%);
+    cursor: pointer;
+    overflow: hidden;
+    min-height: 46px;
+    transition: transform 0.1s ease;
+  }
+
+  .skill-btn:active {
+    transform: scale(0.94);
+  }
+
+  .skill-btn.locked {
+    opacity: 0.52;
+    border-color: var(--border);
+  }
+
+  .skill-btn.active {
+    border-color: var(--gold);
+    box-shadow: 0 0 10px rgba(251, 191, 36, 0.4);
+  }
+
+  .skill-btn svg {
+    width: 18px;
+    height: 18px;
+  }
+
+  .skill-name {
+    font-size: 9px;
+    font-weight: 700;
+    color: var(--text-dim);
+    white-space: nowrap;
+  }
+
+  .skill-cd-overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(5, 8, 17, 0.78);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    font-weight: 800;
+    color: #fff;
+  }
+
+  .skill-cd-overlay.show {
+    display: flex;
+  }
+
+  .auto-cast-btn {
+    border: 1px solid var(--border);
+    background: rgba(24, 34, 61, 0.85);
+    border-radius: 10px;
+    padding: 4px 7px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    font-size: 9px;
+    font-weight: 800;
+    color: var(--text-dim);
+    cursor: pointer;
+    min-width: 48px;
+  }
+
+  .auto-cast-btn.on {
+    border-color: var(--emerald);
+    background: rgba(16, 185, 129, 0.18);
+    color: #a7f3d0;
+  }
+
+  /* ==================== BOTTOM PANEL ==================== */
+  .panel-wrap {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    background: var(--bg-panel);
+  }
+
+  .panel-tabs {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    background: #0d1324;
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+
+  .ptab {
+    position: relative;
+    border: none;
+    background: transparent;
+    padding: 9px 4px;
+    font-size: 11.5px;
+    font-weight: 800;
+    color: var(--text-muted);
+    cursor: pointer;
+    transition: color 0.15s ease;
+  }
+
+  .ptab.active {
+    color: var(--aether);
+  }
+
+  .ptab.active::after {
+    content: "";
+    position: absolute;
+    left: 14%;
+    right: 14%;
+    bottom: 0;
+    height: 2.5px;
+    background: var(--aether);
+    border-radius: 99px;
+    box-shadow: 0 0 8px rgba(56, 189, 248, 0.8);
+  }
+
+  .panel-body {
+    flex: 1;
+    overflow-y: auto;
+    padding: 10px 10px calc(14px + var(--safe-bottom));
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .tab-pane {
+    display: none;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .tab-pane.active {
+    display: flex;
+  }
+
+  .pane-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    margin-bottom: 2px;
+  }
+
+  .pane-title {
+    font-size: 12px;
+    font-weight: 800;
+    color: var(--text-dim);
+  }
+
+  .mult-group {
+    display: inline-flex;
+    background: #090d1a;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+  }
+
+  .mult-btn {
+    border: none;
+    background: transparent;
+    padding: 4px 9px;
+    font-size: 11px;
+    font-weight: 800;
+    color: var(--text-muted);
+    cursor: pointer;
+  }
+
+  .mult-btn.active {
+    background: var(--aether-deep);
+    color: #fff;
+  }
+
+  /* CARDS */
+  .item-card {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 9px 10px;
+  }
+
+  .item-left {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    min-width: 0;
+    flex: 1;
+  }
+
+  .item-ico {
+    width: 38px;
+    height: 38px;
+    border-radius: 10px;
+    background: rgba(9, 13, 26, 0.7);
+    border: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .item-ico svg {
+    width: 22px;
+    height: 22px;
+  }
+
+  .item-info {
+    min-width: 0;
+    flex: 1;
+  }
+
+  .item-name {
+    font-size: 13px;
+    font-weight: 800;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+
+  .lvl-tag {
+    font-size: 10px;
+    font-weight: 700;
+    color: var(--aether);
+    background: rgba(56, 189, 248, 0.14);
+    padding: 1px 6px;
+    border-radius: 999px;
+  }
+
+  .item-desc {
+    font-size: 11px;
+    color: var(--text-dim);
+    margin-top: 2px;
+    line-height: 1.3;
+  }
+
+  .btn {
+    border: 1px solid transparent;
+    border-radius: 9px;
+    padding: 7px 11px;
+    font-size: 11.5px;
+    font-weight: 800;
+    cursor: pointer;
+    transition: transform 0.1s ease, filter 0.15s ease;
+    white-space: nowrap;
+  }
+
+  .btn:active {
+    transform: scale(0.95);
+  }
+
+  .btn:disabled {
+    opacity: 0.42;
+    cursor: not-allowed;
+    transform: none;
+  }
+
+  .btn-gold {
+    background: linear-gradient(180deg, #f59e0b, #d97706);
+    color: #140c02;
+  }
+
+  .btn-aether {
+    background: linear-gradient(180deg, #38bdf8, #0284c7);
+    color: #031522;
+  }
+
+  .btn-emerald {
+    background: linear-gradient(180deg, #34d399, #059669);
+    color: #022014;
+  }
+
+  .btn-purple {
+    background: linear-gradient(180deg, #c084fc, #7e22ce);
+    color: #fff;
+  }
+
+  .btn-crimson {
+    background: linear-gradient(180deg, #f87171, #dc2626);
+    color: #fff;
+  }
+
+  .btn-ghost {
+    background: rgba(255, 255, 255, 0.06);
+    border-color: var(--border);
+    color: var(--text);
+  }
+
+  .buy-btn {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-width: 78px;
+    line-height: 1.15;
+    padding: 6px 8px;
+  }
+
+  .buy-btn small {
+    font-size: 9.5px;
+    opacity: 0.85;
+  }
+
+  /* EQUIPMENT */
+  .equip-slots {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 6px;
+  }
+
+  .eq-slot {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .eq-slot-lbl {
+    font-size: 10px;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    font-weight: 800;
+    letter-spacing: 0.5px;
+  }
+
+  .eq-slot-name {
+    font-size: 12px;
+    font-weight: 800;
+  }
+
+  .eq-slot-stat {
+    font-size: 10.5px;
+    color: var(--emerald);
+    font-weight: 700;
+  }
+
+  .rarity-common { color: #cbd5e1; border-color: rgba(203, 213, 225, 0.25); }
+  .rarity-rare { color: #60a5fa; border-color: rgba(96, 165, 250, 0.42); }
+  .rarity-epic { color: #c084fc; border-color: rgba(192, 132, 252, 0.48); }
+  .rarity-legend { color: #fbbf24; border-color: rgba(251, 191, 36, 0.55); }
+  .rarity-mythic { color: #f87171; border-color: rgba(248, 113, 113, 0.65); }
+
+  /* ==================== MODALS ==================== */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 500;
+    background: rgba(4, 7, 15, 0.78);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 14px;
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+  }
+
+  .modal-backdrop.open {
+    display: flex;
+  }
+
+  .modal-card {
+    width: 100%;
+    max-width: 440px;
+    max-height: 86vh;
+    background: var(--bg-panel);
+    border: 1px solid var(--border-bright);
+    border-radius: 18px;
+    box-shadow: var(--shadow);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    animation: modalPop 0.18s ease-out;
+  }
+
+  .modal-header {
+    padding: 13px 15px;
+    background: linear-gradient(180deg, #1b2847 0%, #131d36 100%);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+
+  .modal-title {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 800;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+  }
+
+  .modal-close {
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    border: 1px solid var(--border);
+    background: rgba(255, 255, 255, 0.06);
+    color: var(--text);
+    font-size: 17px;
+    line-height: 1;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .modal-body {
+    padding: 13px 14px 16px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .sub-tabs {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 5px;
+    background: #090d1a;
+    padding: 4px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+  }
+
+  .sub-tab {
+    border: none;
+    background: transparent;
+    padding: 7px 4px;
+    border-radius: 7px;
+    font-size: 11px;
+    font-weight: 800;
+    color: var(--text-muted);
+    cursor: pointer;
+  }
+
+  .sub-tab.active {
+    background: var(--bg-card-hover);
+    color: #fff;
+  }
+
+  /* DAILY CHEST */
+  .chest-hero {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    background: radial-gradient(circle, rgba(251, 191, 36, 0.16) 0%, transparent 65%);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 12px;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .chest-svg {
+    width: 84px;
+    height: 76px;
+    margin-bottom: 6px;
+  }
+
+  .chest-svg.shake {
+    animation: chestShake 0.55s ease-in-out;
+  }
+
+  .streak-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 6px;
+  }
+
+  .streak-day {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 7px 5px;
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    font-size: 10px;
+  }
+
+  .streak-day.span2 {
+    grid-column: span 2;
+  }
+
+  .streak-day.claimed {
+    opacity: 0.55;
+    border-color: rgba(52, 211, 153, 0.45);
+  }
+
+  .streak-day.today {
+    border-color: var(--gold);
+    background: rgba(251, 191, 36, 0.14);
+    box-shadow: 0 0 12px rgba(251, 191, 36, 0.25);
+  }
+
+  .streak-day strong {
+    font-size: 11px;
+    color: #fff;
+  }
+
+  /* QUEST PROGRESS */
+  .q-prog-wrap {
+    width: 100%;
+    height: 7px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.08);
+    overflow: hidden;
+    margin-top: 5px;
+  }
+
+  .q-prog-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #38bdf8, #34d399);
+    border-radius: 999px;
+  }
+
+  /* SETTINGS */
+  .setting-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 12px;
+  }
+
+  .toggle {
+    position: relative;
+    width: 44px;
+    height: 24px;
+    flex-shrink: 0;
+  }
+
+  .toggle input {
+    opacity: 0;
+    width: 0;
+    height: 0;
+  }
+
+  .toggle-slider {
+    position: absolute;
+    inset: 0;
+    border-radius: 999px;
+    background: #334155;
+    cursor: pointer;
+    transition: background 0.18s ease;
+  }
+
+  .toggle-slider::before {
+    content: "";
+    position: absolute;
+    left: 3px;
+    top: 3px;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: #fff;
+    transition: transform 0.18s ease;
+  }
+
+  .toggle input:checked + .toggle-slider {
+    background: var(--emerald);
+  }
+
+  .toggle input:checked + .toggle-slider::before {
+    transform: translateX(20px);
+  }
+
+  .section-box {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 11px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .section-lbl {
+    font-size: 11.5px;
+    font-weight: 800;
+    color: var(--aether);
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+  }
+
+  .save-status {
+    font-size: 11px;
+    color: var(--emerald);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .save-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--emerald);
+    box-shadow: 0 0 8px var(--emerald);
+  }
+
+  .data-textarea {
+    width: 100%;
+    min-height: 72px;
+    border-radius: 9px;
+    border: 1px solid var(--border);
+    background: #090d1a;
+    color: #cbd5e1;
+    padding: 8px;
+    font-size: 11px;
+    resize: vertical;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+
+  .btn-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .btn-row .btn {
+    flex: 1;
+    min-width: 110px;
+    text-align: center;
+  }
+
+  .confirm-box {
+    display: none;
+    background: rgba(220, 38, 38, 0.14);
+    border: 1px solid rgba(248, 113, 113, 0.45);
+    border-radius: 10px;
+    padding: 9px;
+    gap: 8px;
+    flex-direction: column;
+    font-size: 11.5px;
+  }
+
+  .confirm-box.show {
+    display: flex;
+  }
+
+  .creator-card {
+    background: linear-gradient(135deg, rgba(56, 189, 248, 0.12), rgba(168, 85, 247, 0.12));
+    border: 1px solid rgba(56, 189, 248, 0.35);
+    border-radius: 12px;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    font-size: 12px;
+  }
+
+  .creator-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  /* TOAST */
+  #toast-container {
+    position: fixed;
+    left: 50%;
+    top: calc(14px + var(--safe-top));
+    transform: translateX(-50%);
+    z-index: 9000;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    pointer-events: none;
+    width: min(360px, 90vw);
+  }
+
+  .toast {
+    background: rgba(15, 23, 42, 0.96);
+    border: 1px solid var(--border-bright);
+    color: #f8fafc;
+    padding: 8px 14px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 700;
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.5);
+    animation: toastIn 0.2s ease-out;
+    text-align: center;
+  }
+
+  .toast.ok { border-color: var(--emerald); color: #a7f3d0; }
+  .toast.warn { border-color: var(--gold); color: #fde68a; }
+  .toast.err { border-color: var(--crimson); color: #fecaca; }
+
+  .confetti {
+    position: absolute;
+    width: 7px;
+    height: 7px;
+    border-radius: 2px;
+    pointer-events: none;
+    animation: confettiFall 0.95s ease-out forwards;
+  }
+
+  .muted { color: var(--text-dim); font-size: 11.5px; }
+  .gold-txt { color: var(--gold); font-weight: 800; }
+  .aether-txt { color: var(--aether); font-weight: 800; }
+  .purple-txt { color: var(--purple); font-weight: 800; }
+
+  /* ANIMATIONS */
+  @keyframes floatY {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-7px); }
+  }
+  @keyframes twinkle {
+    0%, 100% { opacity: 0.25; }
+    50% { opacity: 0.95; }
+  }
+  @keyframes heroIdle {
+    0%, 100% { transform: translateY(0) scaleY(1); }
+    50% { transform: translateY(-3px) scaleY(1.02); }
+  }
+  @keyframes heroSlash {
+    0% { transform: translateX(0) rotate(0deg); }
+    45% { transform: translateX(26px) rotate(10deg); }
+    100% { transform: translateX(0) rotate(0deg); }
+  }
+  @keyframes enemyIdle {
+    0%, 100% { transform: translateY(0) scale(1); }
+    50% { transform: translateY(-5px) scale(1.02, 0.98); }
+  }
+  @keyframes enemyHit {
+    0% { transform: translateX(0); filter: brightness(1); }
+    40% { transform: translateX(8px) scale(0.95); filter: brightness(1.85); }
+    100% { transform: translateX(0); filter: brightness(1); }
+  }
+  @keyframes enemyDeath {
+    to { transform: scale(0.25) rotate(14deg); opacity: 0; }
+  }
+  @keyframes slashPop {
+    0% { opacity: 0; transform: scale(0.6) rotate(-25deg); }
+    45% { opacity: 1; transform: scale(1.1) rotate(5deg); }
+    100% { opacity: 0; transform: scale(1.25) rotate(22deg); }
+  }
+  @keyframes floatDmg {
+    0% { opacity: 1; transform: translate(-50%, 0) scale(0.85); }
+    20% { transform: translate(-50%, -18px) scale(1.12); }
+    100% { opacity: 0; transform: translate(-50%, -58px) scale(0.9); }
+  }
+  @keyframes sparkPop {
+    0% { opacity: 1; transform: translate(0, 0) scale(1); }
+    100% { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(0.15); }
+  }
+  @keyframes screenShake {
+    0% { transform: translate(0, 0); }
+    25% { transform: translate(-3px, 2px); }
+    50% { transform: translate(3px, -2px); }
+    75% { transform: translate(-2px, -1px); }
+    100% { transform: translate(0, 0); }
+  }
+  @keyframes pulseGlow {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.6; }
+  }
+  @keyframes modalPop {
+    from { opacity: 0; transform: scale(0.92) translateY(8px); }
+    to { opacity: 1; transform: scale(1) translateY(0); }
+  }
+  @keyframes chestShake {
+    0%, 100% { transform: rotate(0deg) scale(1); }
+    20% { transform: rotate(-10deg) scale(1.06); }
+    40% { transform: rotate(10deg) scale(1.08); }
+    60% { transform: rotate(-8deg) scale(1.06); }
+    80% { transform: rotate(8deg) scale(1.03); }
+  }
+  @keyframes confettiFall {
+    0% { opacity: 1; transform: translate(0, 0) rotate(0deg); }
+    100% { opacity: 0; transform: translate(var(--cx), var(--cy)) rotate(360deg); }
+  }
+  @keyframes toastIn {
+    from { opacity: 0; transform: translateY(-10px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+</style>
+</head>
+<body>
+
+<!-- ==================== LOADING SCREEN ==================== -->
+<div id="loading-screen" role="dialog" aria-label="Memuat permainan">
+  <svg class="load-emblem" viewBox="0 0 120 120" aria-hidden="true">
+    <defs>
+      <linearGradient id="bladeGrad" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0%" stop-color="#e0f2fe"/>
+        <stop offset="45%" stop-color="#38bdf8"/>
+        <stop offset="100%" stop-color="#0284c7"/>
+      </linearGradient>
+      <linearGradient id="goldGrad" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#fde68a"/>
+        <stop offset="100%" stop-color="#d97706"/>
+      </linearGradient>
+      <radialGradient id="auraGrad" cx="50%" cy="50%" r="50%">
+        <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.48"/>
+        <stop offset="100%" stop-color="#38bdf8" stop-opacity="0"/>
+      </radialGradient>
+    </defs>
+    <circle cx="60" cy="60" r="52" fill="url(#auraGrad)"/>
+    <polygon points="60,8 92,38 82,92 60,112 38,92 28,38" fill="rgba(15,23,42,0.75)" stroke="#38bdf8" stroke-width="2.2"/>
+    <path d="M60 18 L68 62 L60 72 L52 62 Z" fill="url(#bladeGrad)"/>
+    <rect x="44" y="69" width="32" height="7" rx="3" fill="url(#goldGrad)"/>
+    <rect x="56" y="76" width="8" height="17" rx="2" fill="#92400e"/>
+    <circle cx="60" cy="96" r="5" fill="#fbbf24"/>
+    <polygon points="60,31 64,41 60,49 56,41" fill="#e0f2fe" opacity="0.85"/>
+  </svg>
+  <h1 class="load-title">Kronik Aether</h1>
+  <div class="load-sub">Idle RPG</div>
+  <div class="load-bar-wrap">
+    <div id="load-bar-fill" class="load-bar-fill"></div>
+  </div>
+  <div id="load-percent" class="load-percent">0%</div>
+  <div id="load-tip" class="load-tip">Ketuk arena untuk melancarkan tebasan manual tambahan!</div>
+  <button id="btn-skip-load" class="load-skip-btn" type="button">Lewati / Mulai</button>
+  <div class="load-version">v1.1.1</div>
+</div>
+
+<!-- ==================== TOAST ==================== -->
+<div id="toast-container" aria-live="polite"></div>
+
+<!-- ==================== MAIN APP ==================== -->
+<div id="app">
+  <!-- TOP HUD -->
+  <header class="top-hud">
+    <div class="currency-row">
+      <div class="curr-pill curr-gold" title="Emas">
+        <span class="curr-icon">
+          <svg viewBox="0 0 24 24" width="16" height="16"><circle cx="12" cy="12" r="10" fill="#fbbf24" stroke="#92400e" stroke-width="1.8"/><text x="12" y="16" text-anchor="middle" font-size="11" font-weight="900" fill="#78350f">G</text></svg>
+        </span>
+        <span id="hud-gold" class="curr-val">0</span>
+      </div>
+      <div class="curr-pill curr-gem" title="Kristal Aether">
+        <span class="curr-icon">
+          <svg viewBox="0 0 24 24" width="16" height="16"><polygon points="12,2 20,9 12,22 4,9" fill="#38bdf8" stroke="#e0f2fe" stroke-width="1.2"/></svg>
+        </span>
+        <span id="hud-gems" class="curr-val">0</span>
+      </div>
+      <div class="curr-pill curr-soul" title="Pecahan Jiwa">
+        <span class="curr-icon">
+          <svg viewBox="0 0 24 24" width="16" height="16"><path d="M12 2C8 7 5 10.5 5 14.5a7 7 0 0 0 14 0C19 10.5 16 7 12 2z" fill="#c084fc" stroke="#f3e8ff" stroke-width="1.1"/></svg>
+        </span>
+        <span id="hud-souls" class="curr-val">0</span>
+      </div>
+    </div>
+
+    <div class="quick-nav">
+      <button id="btn-open-quest" class="qbtn" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>
+        <span>Quest</span>
+        <span id="badge-quest" class="badge">0</span>
+      </button>
+      <button id="btn-open-daily" class="qbtn" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#fbbf24" stroke-width="2"><rect x="3" y="8" width="18" height="12" rx="2"/><path d="M3 13h18M12 8v12M8 8a3 3 0 1 1 4-2.6A3 3 0 1 1 16 8"/></svg>
+        <span>Peti</span>
+        <span id="badge-daily" class="badge">0</span>
+      </button>
+      <button id="btn-open-shop" class="qbtn" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#34d399" stroke-width="2"><path d="M4 7l2-3h12l2 3v2a3 3 0 0 1-6 0 3 3 0 0 1-6 0 3 3 0 0 1-4 0V7z"/><path d="M5 12v8h14v-8"/></svg>
+        <span>Toko</span>
+      </button>
+      <button id="btn-open-boss" class="qbtn" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#f87171" stroke-width="2"><path d="M12 2l3 5 6-2-2 6 3 5-6-1-4 7-4-7-6 1 3-5-2-6 6 2 3-5z"/></svg>
+        <span>Bos</span>
+      </button>
+      <button id="btn-open-settings" class="qbtn" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#cbd5e1" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        <span>Setel</span>
+      </button>
+    </div>
+
+    <div id="buff-strip" class="buff-strip"></div>
+  </header>
+
+  <!-- ARENA -->
+  <section id="arena-wrap" class="arena-wrap" aria-label="Arena pertarungan">
+    <div id="arena-stars" class="arena-bg-stars"></div>
+    <div class="arena-ground"></div>
+
+    <div class="arena-top-bar">
+      <div class="stage-badge">
+        <span id="hud-stage">Stage 1</span>
+        <span id="hud-wave" class="wave-pill">1/5</span>
+      </div>
+      <div id="boss-alert-pill" class="boss-alert-pill">BOS</div>
+      <button id="btn-boss-retry" class="arena-ctrl-btn" type="button" style="display:none;">Lawan Bos</button>
+      <button id="btn-boss-exit" class="arena-ctrl-btn danger" type="button" style="display:none;">Keluar Bos</button>
+    </div>
+
+    <div class="stats-mini-bar">
+      <span>DPS: <strong id="hud-dps">0</strong></span>
+      <span>Ketuk: <strong id="hud-tap">0</strong></span>
+      <span>Krit: <strong id="hud-crit">0%</strong></span>
+    </div>
+
+    <div class="tap-hint">KETUK ARENA UNTUK MENYERANG</div>
+
+    <div class="combat-stage">
+      <div class="hero-slot">
+        <div id="companions-row" class="companions-row"></div>
+        <div id="hero-wrap" class="hero-svg-wrap">
+          <svg viewBox="0 0 100 110" width="96" height="104">
+            <defs>
+              <linearGradient id="capeG" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#0284c7"/>
+                <stop offset="100%" stop-color="#1e3a8a"/>
+              </linearGradient>
+              <linearGradient id="armG" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#e2e8f0"/>
+                <stop offset="100%" stop-color="#64748b"/>
+              </linearGradient>
+            </defs>
+            <!-- shadow -->
+            <ellipse cx="48" cy="103" rx="28" ry="6" fill="rgba(0,0,0,0.45)"/>
+            <!-- cape -->
+            <path d="M36 42 L14 92 L46 86 L48 44 Z" fill="url(#capeG)"/>
+            <!-- legs -->
+            <rect x="38" y="78" width="9" height="22" rx="3" fill="#334155"/>
+            <rect x="51" y="78" width="9" height="22" rx="3" fill="#1e293b"/>
+            <!-- torso armor -->
+            <path d="M34 44 L64 44 L61 81 L37 81 Z" fill="url(#armG)" stroke="#38bdf8" stroke-width="1.5"/>
+            <path d="M49 48 L53 60 L49 71 L45 60 Z" fill="#38bdf8"/>
+            <!-- shoulder pads -->
+            <ellipse cx="34" cy="48" rx="9" ry="7" fill="#94a3b8"/>
+            <ellipse cx="64" cy="48" rx="9" ry="7" fill="#94a3b8"/>
+            <!-- head / helm -->
+            <circle cx="49" cy="29" r="14" fill="#cbd5e1" stroke="#475569" stroke-width="1.5"/>
+            <path d="M36 27 Q49 23 62 27 L60 34 Q49 32 38 34 Z" fill="#0f172a"/>
+            <rect x="42" y="28" width="5" height="3" rx="1" fill="#38bdf8"/>
+            <rect x="52" y="28" width="5" height="3" rx="1" fill="#38bdf8"/>
+            <!-- crest -->
+            <path d="M48 16 Q56 4 64 14 Q56 16 49 20 Z" fill="#fbbf24"/>
+            <!-- sword -->
+            <g transform="rotate(-24 68 58)">
+              <rect x="65" y="12" width="6" height="44" rx="2" fill="#e0f2fe" stroke="#38bdf8" stroke-width="1.2"/>
+              <polygon points="68,4 72,14 64,14" fill="#fff"/>
+              <rect x="59" y="54" width="18" height="5" rx="2" fill="#fbbf24"/>
+              <rect x="66" y="59" width="4" height="11" rx="1" fill="#78350f"/>
+            </g>
+          </svg>
+        </div>
+      </div>
+
+      <div class="enemy-slot">
+        <svg id="slash-arc" class="slash-arc" viewBox="0 0 100 100">
+          <path d="M12 78 Q52 10 88 26 Q55 32 24 88 Z" fill="#7dd3fc" opacity="0.9"/>
+        </svg>
+        <div id="enemy-wrap" class="enemy-svg-wrap"></div>
+      </div>
+    </div>
+
+    <div class="enemy-hud">
+      <div class="enemy-hud-top">
+        <span id="enemy-name">Slime Zamrud</span>
+        <span id="enemy-timer" class="enemy-timer"></span>
+      </div>
+      <div class="hp-bar">
+        <div id="enemy-hp-fill" class="hp-fill"></div>
+        <div id="enemy-hp-text" class="hp-text">0 / 0</div>
+      </div>
+    </div>
+
+    <div id="fx-layer"></div>
+  </section>
+
+  <!-- SKILLS BAR -->
+  <div class="skills-bar">
+    <button id="skill-0" class="skill-btn" type="button">
+      <svg viewBox="0 0 24 24" fill="#38bdf8"><path d="M13 2L4 14h6l-1 8 9-12h-6l1-8z"/></svg>
+      <span class="skill-name">Kilat</span>
+      <span id="skill-cd-0" class="skill-cd-overlay"></span>
+    </button>
+    <button id="skill-1" class="skill-btn" type="button">
+      <svg viewBox="0 0 24 24" fill="#f87171"><path d="M12 2c2 5 6 7 6 12a6 6 0 1 1-12 0c0-3 2-6 4-8 0 2 1 3 2 4 0-3 0-6 0-8z"/></svg>
+      <span class="skill-name">Amukan</span>
+      <span id="skill-cd-1" class="skill-cd-overlay"></span>
+    </button>
+    <button id="skill-2" class="skill-btn" type="button">
+      <svg viewBox="0 0 24 24" fill="#fb923c"><circle cx="12" cy="14" r="6"/><path d="M7 5l4 5M14 3l-1 6M19 6l-4 4" stroke="#fde047" stroke-width="2"/></svg>
+      <span class="skill-name">Meteor</span>
+      <span id="skill-cd-2" class="skill-cd-overlay"></span>
+    </button>
+    <button id="skill-3" class="skill-btn" type="button">
+      <svg viewBox="0 0 24 24" fill="#fbbf24"><circle cx="12" cy="12" r="8"/><path d="M12 7v10M9 10h5a2 2 0 1 1 0 4H9" stroke="#78350f" stroke-width="2" fill="none"/></svg>
+      <span class="skill-name">Harta</span>
+      <span id="skill-cd-3" class="skill-cd-overlay"></span>
+    </button>
+    <button id="btn-autocast" class="auto-cast-btn" type="button">
+      <span>AUTO</span>
+      <span id="autocast-lbl">MATI</span>
+    </button>
+  </div>
+
+  <!-- BOTTOM TABS -->
+  <main class="panel-wrap">
+    <nav class="panel-tabs">
+      <button class="ptab active" data-tab="upgrade" type="button">Upgrade</button>
+      <button class="ptab" data-tab="equip" type="button">Gear</button>
+      <button class="ptab" data-tab="comp" type="button">Rekan</button>
+      <button class="ptab" data-tab="prestige" type="button">Jiwa</button>
+    </nav>
+
+    <div class="panel-body">
+      <!-- UPGRADE TAB -->
+      <div id="tab-upgrade" class="tab-pane active">
+        <div class="pane-toolbar">
+          <span class="pane-title">Peningkatan Pahlawan</span>
+          <div class="mult-group">
+            <button class="mult-btn active" data-mult="1" type="button">x1</button>
+            <button class="mult-btn" data-mult="10" type="button">x10</button>
+            <button class="mult-btn" data-mult="max" type="button">MAX</button>
+          </div>
+        </div>
+        <div id="upgrades-list"></div>
+      </div>
+
+      <!-- EQUIPMENT TAB -->
+      <div id="tab-equip" class="tab-pane">
+        <div class="pane-toolbar">
+          <span class="pane-title">Perlengkapan Aktif</span>
+          <button id="btn-auto-equip" class="btn btn-aether" type="button" style="padding:5px 10px;font-size:11px;">Pasang Terbaik</button>
+        </div>
+        <div id="equip-slots" class="equip-slots"></div>
+        <div class="btn-row" style="margin-top:4px;">
+          <button id="btn-gacha-gold" class="btn btn-gold" type="button">Peti Emas (<span id="gacha-gold-cost">200</span>)</button>
+          <button id="btn-gacha-gem" class="btn btn-aether" type="button">Peti Epik (40 Kristal)</button>
+        </div>
+        <div class="pane-title" style="margin-top:4px;">Tas Perlengkapan (<span id="inv-count">0</span>/24)</div>
+        <div id="inv-list" style="display:flex;flex-direction:column;gap:6px;"></div>
+      </div>
+
+      <!-- COMPANIONS TAB -->
+      <div id="tab-comp" class="tab-pane">
+        <div class="pane-title">Rekan Pertarungan</div>
+        <div id="comp-list" style="display:flex;flex-direction:column;gap:8px;"></div>
+      </div>
+
+      <!-- PRESTIGE TAB -->
+      <div id="tab-prestige" class="tab-pane">
+        <div class="section-box">
+          <div class="section-lbl">Reinkarnasi Jiwa</div>
+          <div class="muted">Capai minimal <strong style="color:#fff">Stage 10</strong> untuk bereinkarnasi. Emas, Stage, Upgrade, dan Rekan direset — namun <span class="purple-txt">Pecahan Jiwa</span>, <span class="gold-txt">Relik Permanen</span>, <span class="aether-txt">Kristal</span>, dan Gear tetap tersimpan!</div>
+          <div style="display:flex;justify-content:space-between;align-items:center;padding:6px 0;">
+            <div>
+              <div class="muted">Hadiah Reinkarnasi Saat Ini</div>
+              <div class="purple-txt" style="font-size:19px;">+<span id="prestige-gain">0</span> Jiwa</div>
+            </div>
+            <button id="btn-prestige" class="btn btn-purple" type="button">Reinkarnasi</button>
+          </div>
+          <div id="prestige-confirm" class="confirm-box">
+            <span>Yakin ingin bereinkarnasi sekarang untuk mendapatkan <strong id="prestige-gain-confirm">0</strong> Pecahan Jiwa?</span>
+            <div class="btn-row">
+              <button id="btn-prestige-yes" class="btn btn-purple" type="button">Ya, Reinkarnasi</button>
+              <button id="btn-prestige-no" class="btn btn-ghost" type="button">Batal</button>
+            </div>
+          </div>
+        </div>
+        <div class="pane-title">Relik Jiwa (Permanen)</div>
+        <div id="soul-relics-list" style="display:flex;flex-direction:column;gap:7px;"></div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- ==================== MODAL: DAILY QUEST ==================== -->
+<div id="modal-quest" class="modal-backdrop" role="dialog" aria-label="Quest Harian">
+  <div class="modal-card">
+    <div class="modal-header">
+      <h2 class="modal-title">📜 Quest Harian</h2>
+      <button class="modal-close" data-close="modal-quest" type="button">&times;</button>
+    </div>
+    <div class="modal-body">
+      <div class="section-box" style="flex-direction:row;justify-content:space-between;align-items:center;">
+        <span class="muted">Reset otomatis tengah malam</span>
+        <span id="quest-countdown" class="aether-txt" style="font-variant-numeric:tabular-nums;">00:00:00</span>
+      </div>
+      <div id="quest-list" style="display:flex;flex-direction:column;gap:7px;"></div>
+      <div class="item-card" style="border-color:rgba(251,191,36,0.45);">
+        <div class="item-info">
+          <div class="item-name">🏆 Bonus Semua Quest</div>
+          <div class="item-desc">Selesaikan 5/5 quest • +60 Kristal &amp; 1 Peti Epik</div>
+          <div class="q-prog-wrap"><div id="quest-all-fill" class="q-prog-fill" style="width:0%"></div></div>
+        </div>
+        <button id="btn-quest-bonus" class="btn btn-gold" type="button">Klaim</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== MODAL: DAILY REWARD CHEST ==================== -->
+<div id="modal-daily" class="modal-backdrop" role="dialog" aria-label="Peti Hadiah Harian">
+  <div class="modal-card">
+    <div class="modal-header">
+      <h2 class="modal-title">🎁 Peti Hadiah Harian</h2>
+      <button class="modal-close" data-close="modal-daily" type="button">&times;</button>
+    </div>
+    <div class="modal-body">
+      <div id="chest-hero-box" class="chest-hero">
+        <svg id="daily-chest-svg" class="chest-svg" viewBox="0 0 100 88">
+          <rect x="12" y="34" width="76" height="44" rx="8" fill="#78350f" stroke="#fbbf24" stroke-width="3.5"/>
+          <path d="M12 38 Q12 14 50 14 Q88 14 88 38 Z" fill="#b45309" stroke="#fbbf24" stroke-width="3.5"/>
+          <rect x="12" y="42" width="76" height="7" fill="#fbbf24"/>
+          <rect x="42" y="36" width="16" height="20" rx="3" fill="#fde047" stroke="#78350f" stroke-width="2.5"/>
+          <circle cx="50" cy="45" r="3" fill="#78350f"/>
+        </svg>
+        <div style="font-weight:800;font-size:14px;">Login Streak Hari ke-<span id="streak-day-num">1</span></div>
+        <div id="daily-reward-preview" class="muted" style="margin:3px 0 8px;">Memuat hadiah...</div>
+        <button id="btn-claim-daily" class="btn btn-gold" type="button">Buka Peti Harian</button>
+      </div>
+
+      <div id="streak-grid" class="streak-grid"></div>
+
+      <div class="item-card" style="border-color:rgba(56,189,248,0.4);">
+        <div class="item-info">
+          <div class="item-name">⏳ Peti Bonus Berkala</div>
+          <div id="bonus-chest-desc" class="item-desc">Tersedia tiap 15 menit • Emas + 15 Kristal</div>
+        </div>
+        <button id="btn-claim-bonus-chest" class="btn btn-aether" type="button">Buka</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== MODAL: SHOP ==================== -->
+<div id="modal-shop" class="modal-backdrop" role="dialog" aria-label="Toko Aether">
+  <div class="modal-card">
+    <div class="modal-header">
+      <h2 class="modal-title">🛒 Toko Aether</h2>
+      <button class="modal-close" data-close="modal-shop" type="button">&times;</button>
+    </div>
+    <div class="modal-body">
+      <div class="sub-tabs">
+        <button class="sub-tab active" data-shoptab="boost" type="button">Ramuan &amp; Boost</button>
+        <button class="sub-tab" data-shoptab="chest" type="button">Peti &amp; Gear</button>
+        <button class="sub-tab" data-shoptab="relic" type="button">Relik Permanen</button>
+      </div>
+      <div id="shop-list" style="display:flex;flex-direction:column;gap:8px;"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== MODAL: BOSS ARENA ==================== -->
+<div id="modal-boss" class="modal-backdrop" role="dialog" aria-label="Arena Bos Legendaris">
+  <div class="modal-card">
+    <div class="modal-header">
+      <h2 class="modal-title">👑 Arena Bos Legendaris</h2>
+      <button class="modal-close" data-close="modal-boss" type="button">&times;</button>
+    </div>
+    <div class="modal-body">
+      <div class="muted">Kalahkan Bos Legendaris dalam <strong>30 detik</strong> untuk mendapatkan trofi, bonus Kristal besar, dan Pecahan Jiwa!</div>
+      <div id="boss-list" style="display:flex;flex-direction:column;gap:8px;"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== MODAL: SETTINGS ==================== -->
+<div id="modal-settings" class="modal-backdrop" role="dialog" aria-label="Pengaturan">
+  <div class="modal-card">
+    <div class="modal-header">
+      <h2 class="modal-title">⚙️ Pengaturan</h2>
+      <button class="modal-close" data-close="modal-settings" type="button">&times;</button>
+    </div>
+    <div class="modal-body">
+      <div class="setting-row">
+        <div>
+          <div style="font-weight:800;font-size:13px;">Efek Suara (SFX)</div>
+          <div class="muted">Suara tebasan, koin, peti, dan tombol</div>
+        </div>
+        <label class="toggle"><input id="opt-sfx" type="checkbox"><span class="toggle-slider"></span></label>
+      </div>
+      <div class="setting-row">
+        <div>
+          <div style="font-weight:800;font-size:13px;">Musik Latar (BGM)</div>
+          <div class="muted">Melodi fantasi lembut (Web Audio)</div>
+        </div>
+        <label class="toggle"><input id="opt-bgm" type="checkbox"><span class="toggle-slider"></span></label>
+      </div>
+      <div class="setting-row">
+        <div>
+          <div style="font-weight:800;font-size:13px;">Angka Damage Melayang</div>
+          <div class="muted">Tampilkan angka kerusakan di arena</div>
+        </div>
+        <label class="toggle"><input id="opt-dmg" type="checkbox"><span class="toggle-slider"></span></label>
+      </div>
+      <div class="setting-row">
+        <div>
+          <div style="font-weight:800;font-size:13px;">Getaran Layar (Screen Shake)</div>
+          <div class="muted">Efek getar saat kritikal atau bos</div>
+        </div>
+        <label class="toggle"><input id="opt-shake" type="checkbox"><span class="toggle-slider"></span></label>
+      </div>
+      <div class="setting-row">
+        <div>
+          <div style="font-weight:800;font-size:13px;">Mode Hemat Daya</div>
+          <div class="muted">Kurangi partikel untuk perangkat ringan</div>
+        </div>
+        <label class="toggle"><input id="opt-lowpow" type="checkbox"><span class="toggle-slider"></span></label>
+      </div>
+
+      <!-- AUTO SAVE STATUS -->
+      <div class="section-box">
+        <div class="section-lbl">Auto-Save Otomatis</div>
+        <div class="save-status">
+          <span class="save-dot"></span>
+          <span id="autosave-status">Auto-Save aktif • Belum tersimpan</span>
+        </div>
+        <div class="muted">Progres disimpan otomatis setiap aksi, tiap 3 detik, dan saat aplikasi diminimalkan/ditutup.</div>
+      </div>
+
+      <!-- EXPORT / IMPORT -->
+      <div class="section-box">
+        <div class="section-lbl">Ekspor &amp; Impor Data</div>
+        <div class="muted">Cadangkan progres dalam kode <strong style="color:#fff">KRONIKAETHER1:</strong> atau file <strong>.json</strong>.</div>
+        <textarea id="export-textarea" class="data-textarea" placeholder="Klik Ekspor untuk membuat kode cadangan, atau tempel kode KRONIKAETHER1: / JSON di sini untuk mengimpor..."></textarea>
+        <div class="btn-row">
+          <button id="btn-export-copy" class="btn btn-aether" type="button">Ekspor &amp; Salin</button>
+          <button id="btn-export-file" class="btn btn-ghost" type="button">Unduh .json</button>
+        </div>
+        <div class="btn-row">
+          <button id="btn-import-prep" class="btn btn-emerald" type="button">Impor Kode</button>
+          <label class="btn btn-ghost" style="cursor:pointer;display:flex;align-items:center;justify-content:center;">
+            Unggah File
+            <input id="input-import-file" type="file" accept=".json,.txt,application/json,text/plain" style="display:none;">
+          </label>
+        </div>
+        <div id="import-confirm" class="confirm-box">
+          <span id="import-confirm-text">Data valid ditemukan! Yakin ingin menimpa progres saat ini?</span>
+          <div class="btn-row">
+            <button id="btn-import-yes" class="btn btn-emerald" type="button">Ya, Impor Data</button>
+            <button id="btn-import-no" class="btn btn-ghost" type="button">Batal</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- RESET -->
+      <div class="section-box">
+        <div class="section-lbl" style="color:var(--crimson);">Zona Bahaya</div>
+        <button id="btn-reset-prep" class="btn btn-crimson" type="button">Reset Semua Progres</button>
+        <div id="reset-confirm" class="confirm-box">
+          <span>Tindakan ini menghapus seluruh progres secara permanen. Lanjutkan?</span>
+          <div class="btn-row">
+            <button id="btn-reset-yes" class="btn btn-crimson" type="button">Ya, Hapus Semua</button>
+            <button id="btn-reset-no" class="btn btn-ghost" type="button">Batal</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- APP INFO & CREATOR (ONLY HERE!) -->
+      <div class="creator-card">
+        <div class="section-lbl" style="margin-bottom:2px;">Info Aplikasi &amp; Pembuat</div>
+        <div class="creator-row"><span class="muted">Nama Game</span><strong>Kronik Aether: Idle RPG</strong></div>
+        <div class="creator-row"><span class="muted">Versi Aplikasi</span><strong class="aether-txt">v1.1.1</strong></div>
+        <div class="creator-row"><span class="muted">Pembuat</span><strong>calon_senshuu</strong></div>
+        <div class="creator-row">
+          <span class="muted">Instagram</span>
+          <div style="display:flex;align-items:center;gap:6px;">
+            <strong class="gold-txt">@calon_senshuu</strong>
+            <button id="btn-copy-ig" class="btn btn-ghost" type="button" style="padding:3px 9px;font-size:10.5px;">Salin</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== MODAL: OFFLINE AFK ==================== -->
+<div id="modal-offline" class="modal-backdrop" role="dialog" aria-label="Hadiah AFK Offline">
+  <div class="modal-card">
+    <div class="modal-header">
+      <h2 class="modal-title">🌙 Selamat Datang Kembali!</h2>
+    </div>
+    <div class="modal-body" style="text-align:center;">
+      <div class="muted">Pahlawanmu terus berjuang selama kamu pergi</div>
+      <div style="font-size:20px;font-weight:800;" id="offline-duration">0 menit</div>
+      <div class="section-box" style="align-items:center;">
+        <div class="gold-txt" style="font-size:22px;">+<span id="offline-gold">0</span> Emas</div>
+        <div class="muted" id="offline-kills">0 monster dikalahkan</div>
+      </div>
+      <button id="btn-claim-offline" class="btn btn-gold" type="button">Klaim Hadiah AFK</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function() {
+  "use strict";
+
+  const APP_VERSION = "1.1.1";
+  const SAVE_KEY = "kronik_aether_save_v1";
+  const EXPORT_PREFIX = "KRONIKAETHER1:";
+
+  /* ==================== SAFE HELPERS ==================== */
+  function safeEl(id) {
+    try { return document.getElementById(id); } catch (e) { return null; }
+  }
+
+  const memoryStore = {};
+  const safeStorage = {
+    get(key) {
+      try { return window.localStorage ? window.localStorage.getItem(key) : (memoryStore[key] || null); }
+      catch (e) { return memoryStore[key] || null; }
+    },
+    set(key, val) {
+      memoryStore[key] = String(val);
+      try { if (window.localStorage) window.localStorage.setItem(key, String(val)); return true; }
+      catch (e) { return false; }
+    },
+    remove(key) {
+      delete memoryStore[key];
+      try { if (window.localStorage) window.localStorage.removeItem(key); } catch (e) {}
+    }
+  };
+
+  function num(v, def) {
+    const n = Number(v);
+    return (Number.isFinite(n) && n >= 0) ? n : (def || 0);
+  }
+
+  function fmt(n) {
+    n = Number(n);
+    if (!Number.isFinite(n)) return "0";
+    if (n < 1000) return Math.floor(n).toLocaleString("id-ID");
+    const units = ["", "Rb", "Jt", "M", "T", "Qa", "Qi", "Sx", "Sp"];
+    let idx = 0;
+    let val = n;
+    while (val >= 1000 && idx < units.length - 1) { val /= 1000; idx++; }
+    return (val >= 100 ? val.toFixed(0) : val >= 10 ? val.toFixed(1) : val.toFixed(2)).replace(/\.0+$|(\.[1-9])0+$/, "$1") + units[idx];
+  }
+
+  function fmtTime(sec) {
+    sec = Math.max(0, Math.floor(sec));
+    const h = Math.floor(sec / 3600);
+    const m = Math.floor((sec % 3600) / 60);
+    const s = sec % 60;
+    if (h > 0) return String(h).padStart(2, "0") + ":" + String(m).padStart(2, "0") + ":" + String(s).padStart(2, "0");
+    return String(m).padStart(2, "0") + ":" + String(s).padStart(2, "0");
+  }
+
+  function todayKey() {
+    const d = new Date();
+    return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+  }
+
+  function toast(msg, type) {
+    const box = safeEl("toast-container");
+    if (!box) return;
+    const t = document.createElement("div");
+    t.className = "toast " + (type || "");
+    t.textContent = msg;
+    box.appendChild(t);
+    setTimeout(() => { if (t.parentNode) t.parentNode.removeChild(t); }, 2600);
+  }
+
+  function copyText(text, successMsg) {
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => toast(successMsg, "ok")).catch(() => fallbackCopy(text, successMsg));
+        return;
+      }
+    } catch (e) {}
+    fallbackCopy(text, successMsg);
+  }
+
+  function fallbackCopy(text, successMsg) {
+    try {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand("copy");
+      document.body.removeChild(ta);
+      toast(successMsg, "ok");
+    } catch (e) {
+      toast("Salin manual dari kotak teks.", "warn");
+    }
+  }
+
+  function b64EncodeUtf8(str) {
+    const bytes = new TextEncoder().encode(str);
+    let bin = "";
+    for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+    return btoa(bin);
+  }
+
+  function b64DecodeUtf8(b64) {
+    const bin = atob(b64);
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return new TextDecoder().decode(bytes);
+  }
+
+  /* ==================== GAME DATA ==================== */
+  const TIPS = [
+    "Ketuk arena untuk melancarkan tebasan manual tambahan!",
+    "Kalahkan Bos Stage di setiap Wave 5/5 untuk lanjut stage & dapat Kristal!",
+    "Buka Toko Aether untuk membeli Ramuan Boost dan Relik Permanen.",
+    "Klaim Peti Hadiah Harian tiap hari untuk menjaga streak 7 hari!",
+    "Progres tersimpan otomatis dan bisa diekspor di menu Pengaturan."
+  ];
+
+  const MONSTERS = [
+    { name: "Slime Zamrud", color: "#10b981", accent: "#6ee7b7", type: "slime" },
+    { name: "Kelelawar Gua", color: "#6366f1", accent: "#c7d2fe", type: "bat" },
+    { name: "Jamur Bercahaya", color: "#ec4899", accent: "#fbcfe8", type: "shroom" },
+    { name: "Ksatria Kerangka", color: "#94a3b8", accent: "#f1f5f9", type: "skel" },
+    { name: "Golem Batu", color: "#78716c", accent: "#fbbf24", type: "golem" },
+    { name: "Naga Bayangan", color: "#7e22ce", accent: "#e9d5ff", type: "dragon" }
+  ];
+
+  const LEGEND_BOSSES = [
+    { id: "b1", name: "Raja Goblin Merah", recDps: 80, hp: 3200, rewardGems: 40, rewardSouls: 2, color: "#dc2626", accent: "#fde047", type: "golem" },
+    { id: "b2", name: "Guardian Golem Purba", recDps: 650, hp: 28000, rewardGems: 65, rewardSouls: 6, color: "#57534e", accent: "#38bdf8", type: "golem" },
+    { id: "b3", name: "Permaisuri Laba-Laba", recDps: 4500, hp: 220000, rewardGems: 95, rewardSouls: 15, color: "#7e22ce", accent: "#f43f5e", type: "shroom" },
+    { id: "b4", name: "Ksatria Kegelapan Vael", recDps: 32000, hp: 1800000, rewardGems: 135, rewardSouls: 35, color: "#1e293b", accent: "#38bdf8", type: "skel" },
+    { id: "b5", name: "Naga Kuno Ignis", recDps: 250000, hp: 16000000, rewardGems: 200, rewardSouls: 80, color: "#b91c1c", accent: "#fbbf24", type: "dragon" }
+  ];
+
+  const UPGRADES = [
+    { id: "tap", name: "Kekuatan Tebas", desc: "+2 Damage ketuk / lv", baseCost: 12, growth: 1.48, color: "#38bdf8", icon: "sword" },
+    { id: "dps", name: "Kecepatan Serang", desc: "+3 DPS otomatis / lv", baseCost: 22, growth: 1.52, color: "#34d399", icon: "bolt" },
+    { id: "crit", name: "Ketajaman Krit", desc: "+1.5% peluang kritikal (maks 75%)", baseCost: 55, growth: 1.72, color: "#fbbf24", icon: "star", maxLv: 44 },
+    { id: "critDmg", name: "Brutalitas", desc: "+18% damage kritikal / lv", baseCost: 75, growth: 1.65, color: "#f87171", icon: "flame" },
+    { id: "gold", name: "Pemburu Harta", desc: "+12% bonus Emas / lv", baseCost: 90, growth: 1.62, color: "#fbbf24", icon: "coin" }
+  ];
+
+  const COMPANIONS = [
+    { id: "fairy", name: "Peri Cahaya", desc: "Menyembuhkan semangat • DPS Stabil", baseCost: 180, growth: 1.58, baseDps: 14, color: "#7dd3fc" },
+    { id: "fox", name: "Rubah Api", desc: "Taring api • +2% Emas tiap 5 lv", baseCost: 1600, growth: 1.62, baseDps: 110, color: "#fb923c" },
+    { id: "miniDragon", name: "Naga Mini", desc: "Napas Aether • DPS Tinggi", baseCost: 14000, growth: 1.68, baseDps: 850, color: "#c084fc" }
+  ];
+
+  const SKILLS = [
+    { id: 0, name: "Tebasan Kilat", cd: 16, dur: 0, unlockStage: 1 },
+    { id: 1, name: "Amukan Aether", cd: 38, dur: 12, unlockStage: 1 },
+    { id: 2, name: "Hujan Meteor", cd: 50, dur: 0, unlockStage: 3 },
+    { id: 3, name: "Sentuhan Emas", cd: 60, dur: 15, unlockStage: 5 }
+  ];
+
+  const SOUL_RELICS = [
+    { id: "soulAtk", name: "Bilah Jiwa", desc: "+25% semua damage / lv", baseCost: 2, growth: 1.75 },
+    { id: "soulGold", name: "Cawan Abadi", desc: "+25% semua emas / lv", baseCost: 2, growth: 1.75 },
+    { id: "soulBoss", name: "Penghancur Bos", desc: "+3 detik waktu bos (maks 30d)", baseCost: 3, growth: 2.0, maxLv: 10 },
+    { id: "soulCrit", name: "Mata Elang", desc: "+30% damage kritikal / lv", baseCost: 3, growth: 1.8 }
+  ];
+
+  const SHOP_BOOSTS = [
+    { id: "potAtk", name: "Ramuan Kekuatan", desc: "2x Damage selama 10 menit", cost: 25, curr: "gems" },
+    { id: "potGold", name: "Ramuan Harta", desc: "2x Emas selama 10 menit", cost: 25, curr: "gems" },
+    { id: "potSpeed", name: "Ramuan Badai", desc: "2x Kecepatan Serang 10 menit", cost: 30, curr: "gems" },
+    { id: "bagGold", name: "Kantong Emas Instan", desc: "Emas setara 40x musuh stage ini", cost: 20, curr: "gems" }
+  ];
+
+  const SHOP_RELICS = [
+    { id: "rCrown", name: "Mahkota Emas", desc: "Permanen +35% Emas / lv", baseCost: 60, growth: 1.8, maxLv: 10 },
+    { id: "rBlade", name: "Pedang Abadi", desc: "Permanen +35% Damage / lv", baseCost: 60, growth: 1.8, maxLv: 10 },
+    { id: "rCrit", name: "Kristal Kritikal", desc: "Permanen +40% Krit DMG / lv", baseCost: 75, growth: 1.85, maxLv: 10 },
+    { id: "rHour", name: "Jam Pasir Aether", desc: "Permanen -10% CD Skill / lv", baseCost: 85, growth: 2.0, maxLv: 5 }
+  ];
+
+  const EQUIP_SLOTS = [
+    { id: "weapon", label: "Senjata" },
+    { id: "armor", label: "Zirah" },
+    { id: "ring", label: "Cincin" },
+    { id: "amulet", label: "Jimat" }
+  ];
+
+  const RARITIES = [
+    { key: "common", name: "Biasa", cls: "rarity-common", mult: 1.0, sell: 40 },
+    { key: "rare", name: "Langka", cls: "rarity-rare", mult: 1.9, sell: 120 },
+    { key: "epic", name: "Epik", cls: "rarity-epic", mult: 3.4, sell: 320 },
+    { key: "legend", name: "Legendaris", cls: "rarity-legend", mult: 6.2, sell: 900 },
+    { key: "mythic", name: "Mitos", cls: "rarity-mythic", mult: 11.5, sell: 2400 }
+  ];
+
+  const DAILY_REWARDS = [
+    { goldMult: 15, gems: 20, chest: false, label: "Emas + 20 Kristal" },
+    { goldMult: 25, gems: 30, chest: false, label: "Emas + 30 Kristal" },
+    { goldMult: 35, gems: 45, chest: true, rarity: "rare", label: "45 Kristal + Gear Langka" },
+    { goldMult: 45, gems: 55, chest: false, label: "Emas + 55 Kristal" },
+    { goldMult: 60, gems: 75, chest: true, rarity: "epic", label: "75 Kristal + Gear Epik" },
+    { goldMult: 80, gems: 95, chest: false, label: "Emas + 95 Kristal" },
+    { goldMult: 120, gems: 150, chest: true, rarity: "legend", label: "150 Kristal + Gear Legendaris" }
+  ];
+
+  const QUEST_TEMPLATES = [
+    { id: "kills", title: "Pemburu Bayangan", desc: "Kalahkan 25 monster", target: 25, goldMult: 14, gems: 15 },
+    { id: "taps", title: "Tebasan Tanpa Henti", desc: "Ketuk arena 40 kali", target: 40, goldMult: 10, gems: 12 },
+    { id: "skills", title: "Penguasa Aether", desc: "Gunakan skill 5 kali", target: 5, goldMult: 16, gems: 18 },
+    { id: "upgrades", title: "Tempa Kekuatan", desc: "Lakukan upgrade 8 kali", target: 8, goldMult: 18, gems: 20 },
+    { id: "bosses", title: "Penakluk Bos", desc: "Kalahkan 2 bos", target: 2, goldMult: 28, gems: 30 }
+  ];
+
+  /* ==================== DEFAULT STATE ==================== */
+  function createDefaultQuests() {
+    const out = {};
+    QUEST_TEMPLATES.forEach(q => { out[q.id] = { prog: 0, claimed: false }; });
+    return { date: todayKey(), items: out, bonusClaimed: false };
+  }
+
+  function defaultState() {
+    return {
+      version: APP_VERSION,
+      gold: 0,
+      gems: 50,
+      souls: 0,
+      totalPrestiges: 0,
+      stage: 1,
+      wave: 1,
+      highestStage: 1,
+      bossFailed: false,
+      upgrades: { tap: 0, dps: 0, crit: 0, critDmg: 0, gold: 0 },
+      companions: { fairy: 0, fox: 0, miniDragon: 0 },
+      soulRelics: { soulAtk: 0, soulGold: 0, soulBoss: 0, soulCrit: 0 },
+      shopRelics: { rCrown: 0, rBlade: 0, rCrit: 0, rHour: 0 },
+      equipped: { weapon: null, armor: null, ring: null, amulet: null },
+      inventory: [],
+      nextItemId: 1,
+      buffs: { potAtk: 0, potGold: 0, potSpeed: 0, fury: 0, golden: 0 },
+      skillCds: [0, 0, 0, 0],
+      autoCast: false,
+      bossWins: { b1: 0, b2: 0, b3: 0, b4: 0, b5: 0 },
+      daily: { lastClaimDate: "", streakDay: 0, bonusReadyAt: 0 },
+      quests: createDefaultQuests(),
+      settings: { sfx: true, bgm: false, dmg: true, shake: true, lowpow: false },
+      lastSeen: Date.now(),
+      stats: { kills: 0, taps: 0, bosses: 0 }
+    };
+  }
+
+  function sanitizeItem(it) {
+    if (!it || typeof it !== "object") return null;
+    const validSlots = ["weapon", "armor", "ring", "amulet"];
+    if (!validSlots.includes(it.slot)) return null;
+    const rIdx = Math.min(RARITIES.length - 1, Math.max(0, Math.floor(num(it.rarityIdx, 0))));
+    const power = Math.max(1, Math.floor(num(it.power, 1)));
+    return {
+      id: Math.floor(num(it.id, 1)),
+      name: String(it.name || "Relik").slice(0, 40),
+      slot: it.slot,
+      rarityIdx: rIdx,
+      statType: it.statType === "gold" ? "gold" : "atk",
+      power: power
+    };
+  }
+
+  function sanitizeState(raw) {
+    const def = defaultState();
+    if (!raw || typeof raw !== "object") return def;
+    const s = def;
+    s.gold = num(raw.gold, 0);
+    s.gems = num(raw.gems, 50);
+    s.souls = num(raw.souls, 0);
+    s.totalPrestiges = Math.floor(num(raw.totalPrestiges, 0));
+    s.stage = Math.max(1, Math.floor(num(raw.stage, 1)));
+    s.wave = Math.min(5, Math.max(1, Math.floor(num(raw.wave, 1))));
+    s.highestStage = Math.max(s.stage, Math.floor(num(raw.highestStage, 1)));
+    s.bossFailed = Boolean(raw.bossFailed);
+
+    Object.keys(s.upgrades).forEach(k => { s.upgrades[k] = Math.floor(num(raw.upgrades && raw.upgrades[k], 0)); });
+    s.upgrades.crit = Math.min(44, s.upgrades.crit);
+    Object.keys(s.companions).forEach(k => { s.companions[k] = Math.floor(num(raw.companions && raw.companions[k], 0)); });
+    Object.keys(s.soulRelics).forEach(k => { s.soulRelics[k] = Math.floor(num(raw.soulRelics && raw.soulRelics[k], 0)); });
+    s.soulRelics.soulBoss = Math.min(10, s.soulRelics.soulBoss);
+    Object.keys(s.shopRelics).forEach(k => { s.shopRelics[k] = Math.floor(num(raw.shopRelics && raw.shopRelics[k], 0)); });
+
+    if (raw.equipped && typeof raw.equipped === "object") {
+      ["weapon", "armor", "ring", "amulet"].forEach(slot => {
+        s.equipped[slot] = sanitizeItem(raw.equipped[slot]);
+      });
+    }
+    if (Array.isArray(raw.inventory)) {
+      s.inventory = raw.inventory.slice(0, 24).map(sanitizeItem).filter(Boolean);
+    }
+    s.nextItemId = Math.max(1, Math.floor(num(raw.nextItemId, 1)));
+    Object.keys(s.buffs).forEach(k => { s.buffs[k] = num(raw.buffs && raw.buffs[k], 0); });
+    if (Array.isArray(raw.skillCds)) {
+      for (let i = 0; i < 4; i++) s.skillCds[i] = Math.min(120, num(raw.skillCds[i], 0));
+    }
+    s.autoCast = Boolean(raw.autoCast);
+    Object.keys(s.bossWins).forEach(k => { s.bossWins[k] = Math.floor(num(raw.bossWins && raw.bossWins[k], 0)); });
+
+    if (raw.daily && typeof raw.daily === "object") {
+      s.daily.lastClaimDate = String(raw.daily.lastClaimDate || "");
+      s.daily.streakDay = Math.min(7, Math.max(0, Math.floor(num(raw.daily.streakDay, 0))));
+      s.daily.bonusReadyAt = num(raw.daily.bonusReadyAt, 0);
+    }
+
+    if (raw.quests && raw.quests.date === todayKey() && raw.quests.items) {
+      s.quests.date = raw.quests.date;
+      s.quests.bonusClaimed = Boolean(raw.quests.bonusClaimed);
+      QUEST_TEMPLATES.forEach(q => {
+        const it = raw.quests.items[q.id];
+        s.quests.items[q.id] = {
+          prog: Math.min(q.target, Math.floor(num(it && it.prog, 0))),
+          claimed: Boolean(it && it.claimed)
+        };
+      });
+    } else {
+      s.quests = createDefaultQuests();
+    }
+
+    if (raw.settings && typeof raw.settings === "object") {
+      s.settings.sfx = raw.settings.sfx !== false;
+      s.settings.bgm = Boolean(raw.settings.bgm);
+      s.settings.dmg = raw.settings.dmg !== false;
+      s.settings.shake = raw.settings.shake !== false;
+      s.settings.lowpow = Boolean(raw.settings.lowpow);
+    }
+
+    s.lastSeen = num(raw.lastSeen, Date.now());
+    if (raw.stats && typeof raw.stats === "object") {
+      s.stats.kills = Math.floor(num(raw.stats.kills, 0));
+      s.stats.taps = Math.floor(num(raw.stats.taps, 0));
+      s.stats.bosses = Math.floor(num(raw.stats.bosses, 0));
+    }
+    return s;
+  }
+
+  /* ==================== AUDIO ENGINE ==================== */
+  let audioCtx = null;
+  let bgmTimer = null;
+  let bgmStep = 0;
+
+  function ensureAudio() {
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) audioCtx = new AC();
+    }
+    if (audioCtx && audioCtx.state === "suspended") {
+      audioCtx.resume().catch(() => {});
+    }
+    return audioCtx;
+  }
+
+  function playTone(freq, dur, type, vol, slideTo) {
+    if (!state.settings.sfx) return;
+    try {
+      const ctx = ensureAudio();
+      if (!ctx) return;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = type || "triangle";
+      osc.frequency.setValueAtTime(freq, ctx.currentTime);
+      if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, ctx.currentTime + dur);
+      gain.gain.setValueAtTime(vol || 0.08, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + dur);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start();
+      osc.stop(ctx.currentTime + dur);
+    } catch (e) {}
+  }
+
+  const sfx = {
+    hit() { playTone(260 + Math.random() * 80, 0.06, "sawtooth", 0.04, 110); },
+    crit() { playTone(560, 0.11, "triangle", 0.09, 240); },
+    coin() { playTone(980, 0.08, "sine", 0.05, 1380); },
+    buy() { playTone(440, 0.09, "triangle", 0.07, 660); },
+    chest() {
+      playTone(523, 0.14, "triangle", 0.08, 659);
+      setTimeout(() => playTone(784, 0.18, "triangle", 0.09, 1046), 110);
+    },
+    skill() { playTone(320, 0.22, "sawtooth", 0.07, 880); }
+  };
+
+  const BGM_NOTES = [220, 261.6, 329.6, 392, 329.6, 293.7, 261.6, 246.9];
+  function syncBgm() {
+    if (bgmTimer) { clearInterval(bgmTimer); bgmTimer = null; }
+    if (!state.settings.bgm) return;
+    bgmTimer = setInterval(() => {
+      if (!state.settings.bgm || document.hidden) return;
+      try {
+        const ctx = ensureAudio();
+        if (!ctx || ctx.state !== "running") return;
+        const note = BGM_NOTES[bgmStep % BGM_NOTES.length];
+        bgmStep++;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(note, ctx.currentTime);
+        gain.gain.setValueAtTime(0.0001, ctx.currentTime);
+        gain.gain.linearRampToValueAtTime(0.025, ctx.currentTime + 0.06);
+        gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.55);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.58);
+      } catch (e) {}
+    }, 620);
+  }
+
+  /* ==================== RUNTIME VARIABLES ==================== */
+  let state = defaultState();
+  let buyMult = "1";
+  let shopTab = "boost";
+  let activeEnemy = null;
+  let legendBossId = null;
+  let enemyRespawnTimer = 0;
+  let lastTick = Date.now();
+  let lastSavedTime = "";
+  let pendingImportState = null;
+  let uiDirty = true;
+
+  /* ==================== SAVE / LOAD ==================== */
+  function saveGame() {
+    state.lastSeen = Date.now();
+    state.version = APP_VERSION;
+    try {
+      safeStorage.set(SAVE_KEY, JSON.stringify(state));
+      const d = new Date();
+      lastSavedTime = String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0") + ":" + String(d.getSeconds()).padStart(2, "0");
+      const el = safeEl("autosave-status");
+      if (el) el.textContent = "Auto-Save aktif • Tersimpan " + lastSavedTime;
+    } catch (e) {}
+  }
+
+  function loadGame() {
+    const raw = safeStorage.get(SAVE_KEY);
+    if (!raw) {
+      state = defaultState();
+      return null;
+    }
+    try {
+      const parsed = JSON.parse(raw);
+      const loaded = sanitizeState(parsed);
+      return loaded;
+    } catch (e) {
+      return defaultState();
+    }
+  }
+
+  /* ==================== STAT CALCULATIONS ==================== */
+  function getEquipBonuses() {
+    let atkPct = 0, goldPct = 0;
+    Object.values(state.equipped).forEach(it => {
+      if (!it) return;
+      if (it.statType === "gold") goldPct += it.power;
+      else atkPct += it.power;
+    });
+    return { atkPct, goldPct };
+  }
+
+  function getGlobalAtkMult() {
+    const eq = getEquipBonuses();
+    let m = 1 + (eq.atkPct / 100);
+    m *= 1 + (state.soulRelics.soulAtk * 0.25);
+    m *= 1 + (state.shopRelics.rBlade * 0.35);
+    m *= 1 + (state.souls * 0.04);
+    if (state.buffs.potAtk > 0) m *= 2;
+    if (state.buffs.fury > 0) m *= 1.9;
+    return m;
+  }
+
+  function getGoldMult() {
+    const eq = getEquipBonuses();
+    let m = 1 + (state.upgrades.gold * 0.12) + (eq.goldPct / 100);
+    m *= 1 + (state.soulRelics.soulGold * 0.25);
+    m *= 1 + (state.shopRelics.rCrown * 0.35);
+    m *= 1 + (Math.floor(state.companions.fox / 5) * 0.02);
+    if (state.buffs.potGold > 0) m *= 2;
+    if (state.buffs.golden > 0) m *= 2.2;
+    return m;
+  }
+
+  function getCritChance() {
+    return Math.min(75, 8 + state.upgrades.crit * 1.5);
+  }
+
+  function getCritMult() {
+    return 1.65 + (state.upgrades.critDmg * 0.18) + (state.soulRelics.soulCrit * 0.30) + (state.shopRelics.rCrit * 0.40);
+  }
+
+  function getTapDamage() {
+    const base = 6 + state.upgrades.tap * 2 + Math.floor(state.upgrades.tap * state.upgrades.tap * 0.08);
+    return Math.max(1, base * getGlobalAtkMult());
+  }
+
+  function getDps() {
+    let base = state.upgrades.dps * 3 + Math.floor(state.upgrades.dps * state.upgrades.dps * 0.06);
+    COMPANIONS.forEach(c => {
+      const lv = state.companions[c.id] || 0;
+      if (lv > 0) base += c.baseDps * lv * (1 + lv * 0.04);
+    });
+    let spd = 1;
+    if (state.buffs.potSpeed > 0) spd *= 2;
+    if (state.buffs.fury > 0) spd *= 1.4;
+    return base * getGlobalAtkMult() * spd;
+  }
+
+  function getBossMaxTime() {
+    return 25 + state.soulRelics.soulBoss * 3;
+  }
+
+  function getStageEnemyHp(stage, isBoss) {
+    const base = 36 * Math.pow(1.42, stage - 1) * (1 + stage * 0.08);
+    return Math.floor(isBoss ? base * 6.5 : base);
+  }
+
+  function getStageGoldReward(stage, isBoss) {
+    const base = 10 * Math.pow(1.31, stage - 1);
+    return Math.max(1, Math.floor((isBoss ? base * 5.2 : base) * getGoldMult()));
+  }
+
+  function getUpgradeCost(u, level, count) {
+    let total = 0;
+    let lv = level;
+    for (let i = 0; i < count; i++) {
+      if (u.maxLv && lv >= u.maxLv) break;
+      total += Math.floor(u.baseCost * Math.pow(u.growth, lv));
+      lv++;
+    }
+    return total;
+  }
+
+  function calcBulkBuy(u, level) {
+    if (u.maxLv && level >= u.maxLv) return { count: 0, cost: 0, maxed: true };
+    if (buyMult === "1") return { count: 1, cost: getUpgradeCost(u, level, 1), maxed: false };
+    if (buyMult === "10") {
+      const c = u.maxLv ? Math.min(10, u.maxLv - level) : 10;
+      return { count: c, cost: getUpgradeCost(u, level, c), maxed: false };
+    }
+    // MAX
+    let count = 0;
+    let cost = 0;
+    let lv = level;
+    while (count < 100 && (!u.maxLv || lv < u.maxLv)) {
+      const next = Math.floor(u.baseCost * Math.pow(u.growth, lv));
+      if (cost + next > state.gold) break;
+      cost += next;
+      lv++;
+      count++;
+    }
+    if (count === 0) return { count: 1, cost: Math.floor(u.baseCost * Math.pow(u.growth, level)), maxed: false };
+    return { count, cost, maxed: false };
+  }
+
+  function getPrestigeGain() {
+    if (state.stage < 10) return 0;
+    return Math.floor(Math.pow(state.stage - 8, 1.55) * 1.4);
+  }
+
+  /* ==================== SVG MONSTER RENDERER ==================== */
+  function buildEnemySvg(type, color, accent, isBoss) {
+    const aura = isBoss ? `<circle cx="65" cy="65" r="56" fill="${color}" opacity="0.22"/>` : "";
+    if (type === "slime") {
+      return `<svg viewBox="0 0 130 120" width="118" height="114">${aura}
+        <ellipse cx="65" cy="108" rx="44" ry="8" fill="rgba(0,0,0,0.45)"/>
+        <path d="M22 92 Q20 34 65 26 Q110 34 108 92 Q90 108 65 108 Q40 108 22 92 Z" fill="${color}" stroke="${accent}" stroke-width="2.5"/>
+        <ellipse cx="48" cy="48" rx="11" ry="6" fill="#fff" opacity="0.32" transform="rotate(-20 48 48)"/>
+        <circle cx="48" cy="68" r="7" fill="#0f172a"/><circle cx="82" cy="68" r="7" fill="#0f172a"/>
+        <circle cx="50" cy="66" r="2.4" fill="#fff"/><circle cx="84" cy="66" r="2.4" fill="#fff"/>
+        <path d="M56 83 Q65 90 74 83" stroke="#0f172a" stroke-width="3.2" fill="none" stroke-linecap="round"/>
+      </svg>`;
+    }
+    if (type === "bat") {
+      return `<svg viewBox="0 0 130 120" width="124" height="114">${aura}
+        <ellipse cx="65" cy="106" rx="30" ry="6" fill="rgba(0,0,0,0.35)"/>
+        <path d="M46 56 L10 30 L18 68 L36 62 L44 74 Z" fill="${color}" stroke="${accent}" stroke-width="1.5"/>
+        <path d="M84 56 L120 30 L112 68 L94 62 L86 74 Z" fill="${color}" stroke="${accent}" stroke-width="1.5"/>
+        <ellipse cx="65" cy="62" rx="22" ry="26" fill="${color}" stroke="${accent}" stroke-width="2"/>
+        <polygon points="49,38 56,22 61,40" fill="${color}"/><polygon points="81,38 74,22 69,40" fill="${color}"/>
+        <circle cx="56" cy="58" r="4.5" fill="#fde047"/><circle cx="74" cy="58" r="4.5" fill="#fde047"/>
+        <polygon points="58,72 62,79 65,72" fill="#fff"/><polygon points="65,72 68,79 72,72" fill="#fff"/>
+      </svg>`;
+    }
+    if (type === "shroom") {
+      return `<svg viewBox="0 0 130 120" width="118" height="114">${aura}
+        <ellipse cx="65" cy="108" rx="36" ry="7" fill="rgba(0,0,0,0.45)"/>
+        <rect x="44" y="60" width="42" height="44" rx="16" fill="#fef3c7" stroke="#d6d3d1" stroke-width="2"/>
+        <path d="M16 64 Q18 18 65 18 Q112 18 114 64 Z" fill="${color}" stroke="${accent}" stroke-width="2"/>
+        <circle cx="44" cy="40" r="8" fill="${accent}" opacity="0.85"/><circle cx="80" cy="34" r="6" fill="${accent}" opacity="0.85"/><circle cx="66" cy="50" r="5" fill="${accent}" opacity="0.85"/>
+        <circle cx="55" cy="78" r="4.5" fill="#1e293b"/><circle cx="75" cy="78" r="4.5" fill="#1e293b"/>
+        <path d="M58 88 Q65 93 72 88" stroke="#991b1b" stroke-width="2.5" fill="none"/>
+      </svg>`;
+    }
+    if (type === "skel") {
+      return `<svg viewBox="0 0 130 120" width="118" height="114">${aura}
+        <ellipse cx="65" cy="108" rx="36" ry="7" fill="rgba(0,0,0,0.45)"/>
+        <rect x="48" y="60" width="34" height="42" rx="6" fill="#334155" stroke="${accent}" stroke-width="2"/>
+        <path d="M40 50 Q40 20 65 20 Q90 20 90 50 L84 62 L46 62 Z" fill="#e2e8f0" stroke="${color}" stroke-width="2"/>
+        <circle cx="54" cy="42" r="6" fill="#0f172a"/><circle cx="76" cy="42" r="6" fill="#0f172a"/>
+        <circle cx="54" cy="42" r="2.6" fill="#38bdf8"/><circle cx="76" cy="42" r="2.6" fill="#38bdf8"/>
+        <path d="M55 56h20" stroke="#475569" stroke-width="3"/>
+        <rect x="20" y="34" width="8" height="58" rx="2" fill="#cbd5e1" transform="rotate(-15 24 62)"/>
+        <rect x="94" y="54" width="18" height="36" rx="6" fill="${color}" stroke="${accent}" stroke-width="2"/>
+      </svg>`;
+    }
+    if (type === "golem") {
+      return `<svg viewBox="0 0 130 120" width="124" height="116">${aura}
+        <ellipse cx="65" cy="109" rx="46" ry="8" fill="rgba(0,0,0,0.5)"/>
+        <rect x="22" y="42" width="22" height="48" rx="7" fill="${color}" stroke="#1c1917" stroke-width="2"/>
+        <rect x="86" y="42" width="22" height="48" rx="7" fill="${color}" stroke="#1c1917" stroke-width="2"/>
+        <polygon points="36,30 94,30 100,98 30,98" fill="${color}" stroke="#1c1917" stroke-width="2.5"/>
+        <rect x="44" y="14" width="42" height="28" rx="8" fill="${color}" stroke="${accent}" stroke-width="2"/>
+        <rect x="51" y="25" width="9" height="4" rx="1" fill="${accent}"/>
+        <rect x="70" y="25" width="9" height="4" rx="1" fill="${accent}"/>
+        <polygon points="65,48 76,62 65,78 54,62" fill="${accent}" opacity="0.88"/>
+      </svg>`;
+    }
+    // dragon
+    return `<svg viewBox="0 0 140 126" width="130" height="118">${aura}
+      <ellipse cx="70" cy="112" rx="48" ry="8" fill="rgba(0,0,0,0.52)"/>
+      <path d="M50 56 L10 18 L24 68 L48 70 Z" fill="${color}" stroke="${accent}" stroke-width="1.8"/>
+      <path d="M90 56 L130 18 L116 68 L92 70 Z" fill="${color}" stroke="${accent}" stroke-width="1.8"/>
+      <ellipse cx="70" cy="72" rx="30" ry="32" fill="${color}" stroke="${accent}" stroke-width="2"/>
+      <path d="M46 42 Q70 10 94 42 L86 64 L54 64 Z" fill="${color}" stroke="${accent}" stroke-width="2"/>
+      <polygon points="48,30 40,8 58,24" fill="${accent}"/><polygon points="92,30 100,8 82,24" fill="${accent}"/>
+      <circle cx="58" cy="44" r="5" fill="#fde047"/><circle cx="82" cy="44" r="5" fill="#fde047"/>
+      <path d="M56 58 Q70 66 84 58" stroke="#fde047" stroke-width="2.5" fill="none"/>
+    </svg>`;
+  }
+
+  /* ==================== ENEMY SPAWNING ==================== */
+  function spawnEnemy() {
+    if (legendBossId) {
+      const b = LEGEND_BOSSES.find(x => x.id === legendBossId);
+      if (b) {
+        activeEnemy = {
+          name: b.name,
+          maxHp: b.hp,
+          hp: b.hp,
+          gold: Math.floor(getStageGoldReward(Math.max(state.stage, 5), true) * 2),
+          isBoss: true,
+          isLegend: true,
+          timer: 30,
+          type: b.type,
+          color: b.color,
+          accent: b.accent
+        };
+        renderEnemy();
+        return;
+      }
+      legendBossId = null;
+    }
+    const isBoss = (state.wave === 5 && !state.bossFailed);
+    const tpl = MONSTERS[(state.stage - 1 + state.wave) % MONSTERS.length];
+    const hp = getStageEnemyHp(state.stage, isBoss);
+    activeEnemy = {
+      name: isBoss ? "Bos: " + tpl.name : tpl.name,
+      maxHp: hp,
+      hp: hp,
+      gold: getStageGoldReward(state.stage, isBoss),
+      isBoss: isBoss,
+      isLegend: false,
+      timer: isBoss ? getBossMaxTime() : 0,
+      type: tpl.type,
+      color: isBoss ? "#dc2626" : tpl.color,
+      accent: isBoss ? "#fde047" : tpl.accent
+    };
+    renderEnemy();
+  }
+
+  function renderEnemy() {
+    if (!activeEnemy) return;
+    const wrap = safeEl("enemy-wrap");
+    if (wrap) {
+      wrap.classList.remove("dead");
+      wrap.classList.toggle("is-boss", activeEnemy.isBoss);
+      wrap.innerHTML = buildEnemySvg(activeEnemy.type, activeEnemy.color, activeEnemy.accent, activeEnemy.isBoss);
+    }
+    const arena = safeEl("arena-wrap");
+    if (arena) arena.classList.toggle("boss-mode", activeEnemy.isBoss);
+    const nameEl = safeEl("enemy-name");
+    if (nameEl) nameEl.textContent = activeEnemy.name;
+    const alertEl = safeEl("boss-alert-pill");
+    if (alertEl) {
+      alertEl.classList.toggle("show", activeEnemy.isBoss);
+      alertEl.textContent = activeEnemy.isLegend ? "BOS LEGENDARIS" : "BOS STAGE";
+    }
+    const retryBtn = safeEl("btn-boss-retry");
+    if (retryBtn) retryBtn.style.display = (state.bossFailed && !legendBossId) ? "inline-flex" : "none";
+    const exitBtn = safeEl("btn-boss-exit");
+    if (exitBtn) exitBtn.style.display = legendBossId ? "inline-flex" : "none";
+    updateEnemyHpBar();
+  }
+
+  function updateEnemyHpBar() {
+    if (!activeEnemy) return;
+    const pct = Math.max(0, Math.min(100, (activeEnemy.hp / activeEnemy.maxHp) * 100));
+    const fill = safeEl("enemy-hp-fill");
+    if (fill) {
+      fill.style.width = pct.toFixed(1) + "%";
+      fill.classList.toggle("boss", activeEnemy.isBoss);
+    }
+    const txt = safeEl("enemy-hp-text");
+    if (txt) txt.textContent = fmt(Math.max(0, activeEnemy.hp)) + " / " + fmt(activeEnemy.maxHp);
+    const tEl = safeEl("enemy-timer");
+    if (tEl) tEl.textContent = activeEnemy.isBoss ? ("⏱ " + Math.ceil(activeEnemy.timer) + "d") : "";
+  }
+
+  /* ==================== COMBAT & VFX ==================== */
+  function addQuestProg(id, amount) {
+    if (state.quests.date !== todayKey()) {
+      state.quests = createDefaultQuests();
+    }
+    const it = state.quests.items[id];
+    const tpl = QUEST_TEMPLATES.find(q => q.id === id);
+    if (!it || !tpl || it.claimed) return;
+    it.prog = Math.min(tpl.target, it.prog + amount);
+    updateBadges();
+  }
+
+  function spawnDmgText(text, cls) {
+    if (!state.settings.dmg) return;
+    const fx = safeEl("fx-layer");
+    if (!fx) return;
+    const el = document.createElement("div");
+    el.className = "dmg-num " + (cls || "");
+    el.textContent = text;
+    el.style.left = (62 + (Math.random() * 20 - 10)) + "%";
+    el.style.top = (34 + (Math.random() * 14 - 7)) + "%";
+    fx.appendChild(el);
+    setTimeout(() => { if (el.parentNode) el.parentNode.removeChild(el); }, 820);
+  }
+
+  function spawnSparkles(xPct, yPct, color) {
+    if (state.settings.lowpow) return;
+    const fx = safeEl("fx-layer");
+    if (!fx) return;
+    for (let i = 0; i < 6; i++) {
+      const sp = document.createElement("div");
+      sp.className = "sparkle";
+      sp.style.left = xPct + "%";
+      sp.style.top = yPct + "%";
+      sp.style.background = color || "#fde047";
+      const ang = (Math.PI * 2 * i) / 6 + Math.random() * 0.4;
+      const dist = 24 + Math.random() * 28;
+      sp.style.setProperty("--dx", (Math.cos(ang) * dist).toFixed(0) + "px");
+      sp.style.setProperty("--dy", (Math.sin(ang) * dist).toFixed(0) + "px");
+      fx.appendChild(sp);
+      setTimeout(() => { if (sp.parentNode) sp.parentNode.removeChild(sp); }, 550);
+    }
+  }
+
+  function triggerShake() {
+    if (!state.settings.shake || state.settings.lowpow) return;
+    const a = safeEl("arena-wrap");
+    if (!a) return;
+    a.classList.remove("shake");
+    void a.offsetWidth;
+    a.classList.add("shake");
+  }
+
+  function damageEnemy(amount, isTap, isSkill) {
+    if (!activeEnemy || enemyRespawnTimer > 0) return;
+    let dmg = amount;
+    let isCrit = false;
+    if ((isTap || isSkill) && Math.random() * 100 < getCritChance()) {
+      isCrit = true;
+      dmg *= getCritMult();
+    }
+    activeEnemy.hp -= dmg;
+
+    if (isTap || isSkill) {
+      const hero = safeEl("hero-wrap");
+      if (hero) { hero.classList.remove("attacking"); void hero.offsetWidth; hero.classList.add("attacking"); }
+      const arc = safeEl("slash-arc");
+      if (arc) { arc.classList.remove("show"); void arc.offsetWidth; arc.classList.add("show"); }
+      const en = safeEl("enemy-wrap");
+      if (en) { en.classList.remove("hit"); void en.offsetWidth; en.classList.add("hit"); }
+      if (isCrit) {
+        sfx.crit();
+        triggerShake();
+        spawnDmgText(fmt(dmg) + "!", "crit");
+        spawnSparkles(68, 48, "#fde047");
+      } else {
+        sfx.hit();
+        spawnDmgText(fmt(dmg), isSkill ? "skill" : "");
+        if (isSkill) spawnSparkles(68, 48, "#38bdf8");
+      }
+    }
+
+    if (activeEnemy.hp <= 0) {
+      onEnemyKilled();
+    } else {
+      updateEnemyHpBar();
+    }
+  }
+
+  function onEnemyKilled() {
+    const en = activeEnemy;
+    const wrap = safeEl("enemy-wrap");
+    if (wrap) wrap.classList.add("dead");
+    state.gold += en.gold;
+    state.stats.kills += 1;
+    addQuestProg("kills", 1);
+    spawnDmgText("+" + fmt(en.gold) + "G", "gold-pop");
+    sfx.coin();
+
+    if (en.isLegend) {
+      const b = LEGEND_BOSSES.find(x => x.id === legendBossId);
+      if (b) {
+        const first = (state.bossWins[b.id] || 0) === 0;
+        state.bossWins[b.id] = (state.bossWins[b.id] || 0) + 1;
+        const gGain = first ? b.rewardGems : Math.max(8, Math.floor(b.rewardGems * 0.25));
+        const sGain = first ? b.rewardSouls : Math.max(1, Math.floor(b.rewardSouls * 0.25));
+        state.gems += gGain;
+        state.souls += sGain;
+        state.stats.bosses += 1;
+        addQuestProg("bosses", 1);
+        toast("Bos Legendaris kalah! +" + gGain + " Kristal, +" + sGain + " Jiwa", "ok");
+        triggerShake();
+      }
+      legendBossId = null;
+    } else if (en.isBoss) {
+      state.stats.bosses += 1;
+      addQuestProg("bosses", 1);
+      state.gems += 5;
+      state.stage += 1;
+      state.wave = 1;
+      state.bossFailed = false;
+      if (state.stage > state.highestStage) state.highestStage = state.stage;
+      toast("Stage Bos kalah! Lanjut Stage " + state.stage + " (+5 Kristal)", "ok");
+    } else if (!state.bossFailed) {
+      state.wave += 1;
+      if (state.wave > 5) { state.stage += 1; state.wave = 1; if (state.stage > state.highestStage) state.highestStage = state.stage; }
+    }
+
+    enemyRespawnTimer = state.settings.lowpow ? 0.14 : 0.24;
+    uiDirty = true;
+    saveGame();
+  }
+
+  function handleArenaTap() {
+    ensureAudio();
+    if (!activeEnemy || enemyRespawnTimer > 0) return;
+    state.stats.taps += 1;
+    addQuestProg("taps", 1);
+    damageEnemy(getTapDamage(), true, false);
+  }
+
+  /* ==================== SKILLS ==================== */
+  function getSkillCooldown(baseCd) {
+    return Math.max(4, baseCd * (1 - state.shopRelics.rHour * 0.1));
+  }
+
+  function castSkill(idx) {
+    const sk = SKILLS[idx];
+    if (!sk) return;
+    if (state.stage < sk.unlockStage) {
+      toast("Terbuka di Stage " + sk.unlockStage, "warn");
+      return;
+    }
+    if (state.skillCds[idx] > 0) return;
+    state.skillCds[idx] = getSkillCooldown(sk.cd);
+    addQuestProg("skills", 1);
+    sfx.skill();
+
+    if (idx === 0) {
+      damageEnemy((getTapDamage() * 8) + (getDps() * 3.5), false, true);
+      toast("Tebasan Kilat!", "ok");
+    } else if (idx === 1) {
+      state.buffs.fury = sk.dur;
+      toast("Amukan Aether aktif (" + sk.dur + "d)!", "ok");
+    } else if (idx === 2) {
+      const hitDmg = (getTapDamage() * 5) + (getDps() * 3);
+      for (let i = 0; i < 3; i++) {
+        setTimeout(() => damageEnemy(hitDmg, false, true), i * 180);
+      }
+      triggerShake();
+      toast("Hujan Meteor!", "ok");
+    } else if (idx === 3) {
+      state.buffs.golden = sk.dur;
+      state.gems += 2;
+      toast("Sentuhan Emas aktif! (+2 Kristal)", "ok");
+    }
+    uiDirty = true;
+    saveGame();
+  }
+
+  /* ==================== EQUIPMENT ==================== */
+  function generateItem(forcedRarityIdx) {
+    const slotObj = EQUIP_SLOTS[Math.floor(Math.random() * EQUIP_SLOTS.length)];
+    let rIdx = forcedRarityIdx;
+    if (typeof rIdx !== "number") {
+      const roll = Math.random() * 100;
+      if (roll < 1.8) rIdx = 4;
+      else if (roll < 8) rIdx = 3;
+      else if (roll < 24) rIdx = 2;
+      else if (roll < 55) rIdx = 1;
+      else rIdx = 0;
+    }
+    const rar = RARITIES[rIdx];
+    const statType = (slotObj.id === "ring" || slotObj.id === "amulet") && Math.random() < 0.55 ? "gold" : "atk";
+    const stageFactor = 1 + (state.stage * 0.14);
+    const power = Math.max(4, Math.floor((8 + Math.random() * 6) * rar.mult * stageFactor));
+    const names = {
+      weapon: ["Pedang Aether", "Katana Baja", "Belati Badai", "Greatsword Fajar"],
+      armor: ["Zirah Langit", "Jubah Bayangan", "Plate Obsidian", "Mantel Cahaya"],
+      ring: ["Cincin Emas", "Cincin Kristal", "Cincin Jiwa", "Cincin Kuno"],
+      amulet: ["Jimat Bintang", "Kalung Naga", "Liontin Sunyi", "Segel Aether"]
+    };
+    const pool = names[slotObj.id];
+    const it = {
+      id: state.nextItemId++,
+      name: pool[Math.floor(Math.random() * pool.length)],
+      slot: slotObj.id,
+      rarityIdx: rIdx,
+      statType: statType,
+      power: power
+    };
+    if (state.inventory.length >= 24) {
+      const goldVal = rar.sell * Math.max(1, state.stage);
+      state.gold += goldVal;
+      toast("Tas penuh! " + it.name + " otomatis dijual +" + fmt(goldVal) + "G", "warn");
+    } else {
+      state.inventory.push(it);
+      toast("Dapat " + rar.name + ": " + it.name + " (+" + it.power + "% " + (statType === "gold" ? "Emas" : "ATK") + ")", "ok");
+    }
+    saveGame();
+    renderEquipment();
+    return it;
+  }
+
+  function autoEquipBest() {
+    let changed = 0;
+    EQUIP_SLOTS.forEach(sl => {
+      const candidates = state.inventory.filter(x => x.slot === sl.id);
+      if (!candidates.length) return;
+      candidates.sort((a, b) => b.power - a.power);
+      const best = candidates[0];
+      const cur = state.equipped[sl.id];
+      if (!cur || best.power > cur.power) {
+        state.inventory = state.inventory.filter(x => x.id !== best.id);
+        if (cur) state.inventory.push(cur);
+        state.equipped[sl.id] = best;
+        changed++;
+      }
+    });
+    if (changed > 0) {
+      sfx.buy();
+      toast(changed + " perlengkapan terbaik dipasang!", "ok");
+      saveGame();
+      renderEquipment();
+      updateHud();
+    } else {
+      toast("Perlengkapan aktif sudah yang terbaik.", "warn");
+    }
+  }
+
+  /* ==================== RENDERING ==================== */
+  function renderStars() {
+    const box = safeEl("arena-stars");
+    if (!box) return;
+    box.innerHTML = "";
+    for (let i = 0; i < 24; i++) {
+      const s = document.createElement("div");
+      s.className = "star";
+      s.style.left = Math.random() * 100 + "%";
+      s.style.top = Math.random() * 60 + "%";
+      s.style.animationDelay = (Math.random() * 3).toFixed(2) + "s";
+      s.style.opacity = (0.25 + Math.random() * 0.65).toFixed(2);
+      box.appendChild(s);
+    }
+  }
+
+  function iconSvg(kind, color) {
+    if (kind === "sword") return `<svg viewBox="0 0 24 24" fill="none" stroke="${color}" stroke-width="2"><path d="M14.5 17.5L3 6V3h3l11.5 11.5M13 19l6-6M16 16l4 4"/></svg>`;
+    if (kind === "bolt") return `<svg viewBox="0 0 24 24" fill="${color}"><path d="M13 2L4 14h6l-1 8 9-12h-6l1-8z"/></svg>`;
+    if (kind === "star") return `<svg viewBox="0 0 24 24" fill="${color}"><path d="M12 2l3 7h7l-5.5 4.5 2 7L12 16l-6.5 4.5 2-7L2 9h7l3-7z"/></svg>`;
+    if (kind === "flame") return `<svg viewBox="0 0 24 24" fill="${color}"><path d="M12 2c2 5 6 7 6 12a6 6 0 1 1-12 0c0-3 2-6 4-8 0 2 1 3 2 4z"/></svg>`;
+    return `<svg viewBox="0 0 24 24" fill="${color}"><circle cx="12" cy="12" r="9"/></svg>`;
+  }
+
+  function renderUpgrades() {
+    const list = safeEl("upgrades-list");
+    if (!list) return;
+    list.innerHTML = "";
+    UPGRADES.forEach(u => {
+      const lv = state.upgrades[u.id] || 0;
+      const calc = calcBulkBuy(u, lv);
+      const canBuy = !calc.maxed && state.gold >= calc.cost;
+      const card = document.createElement("div");
+      card.className = "item-card";
+      card.innerHTML = `
+        <div class="item-left">
+          <div class="item-ico">${iconSvg(u.icon, u.color)}</div>
+          <div class="item-info">
+            <div class="item-name">${u.name} <span class="lvl-tag">Lv ${lv}${u.maxLv ? "/" + u.maxLv : ""}</span></div>
+            <div class="item-desc">${u.desc}</div>
+          </div>
+        </div>
+        <button class="btn btn-gold buy-btn" ${canBuy ? "" : "disabled"} type="button">
+          <span>${calc.maxed ? "MAKS" : "+" + calc.count}</span>
+          <small>${calc.maxed ? "-" : fmt(calc.cost) + "G"}</small>
+        </button>`;
+      const btn = card.querySelector("button");
+      btn.addEventListener("click", () => {
+        if (calc.maxed || state.gold < calc.cost) return;
+        state.gold -= calc.cost;
+        state.upgrades[u.id] += calc.count;
+        addQuestProg("upgrades", calc.count);
+        sfx.buy();
+        saveGame();
+        uiDirty = true;
+        renderUpgrades();
+        updateHud();
+      });
+      list.appendChild(card);
+    });
+  }
+
+  function renderEquipment() {
+    const slotsEl = safeEl("equip-slots");
+    if (slotsEl) {
+      slotsEl.innerHTML = "";
+      EQUIP_SLOTS.forEach(sl => {
+        const it = state.equipped[sl.id];
+        const r = it ? RARITIES[it.rarityIdx] : null;
+        const div = document.createElement("div");
+        div.className = "eq-slot " + (r ? r.cls : "");
+        div.innerHTML = `<div class="eq-slot-lbl">${sl.label}</div>
+          <div class="eq-slot-name">${it ? it.name : "Kosong"}</div>
+          <div class="eq-slot-stat">${it ? ("+" + it.power + "% " + (it.statType === "gold" ? "Emas" : "ATK") + " • " + r.name) : "Belum dipasang"}</div>`;
+        slotsEl.appendChild(div);
+      });
+    }
+    const gCost = 180 + (state.stage - 1) * 95;
+    const gcEl = safeEl("gacha-gold-cost");
+    if (gcEl) gcEl.textContent = fmt(gCost);
+    const invCnt = safeEl("inv-count");
+    if (invCnt) invCnt.textContent = state.inventory.length;
+
+    const invList = safeEl("inv-list");
+    if (!invList) return;
+    invList.innerHTML = "";
+    if (!state.inventory.length) {
+      invList.innerHTML = `<div class="muted" style="text-align:center;padding:12px;">Tas kosong. Buka peti untuk mendapatkan perlengkapan!</div>`;
+      return;
+    }
+    state.inventory.slice().reverse().forEach(it => {
+      const r = RARITIES[it.rarityIdx];
+      const sl = EQUIP_SLOTS.find(x => x.id === it.slot);
+      const sellVal = r.sell * Math.max(1, state.stage);
+      const card = document.createElement("div");
+      card.className = "item-card " + r.cls;
+      card.innerHTML = `
+        <div class="item-info">
+          <div class="item-name">${it.name} <span class="lvl-tag">${r.name}</span></div>
+          <div class="item-desc">${sl ? sl.label : it.slot} • +${it.power}% ${it.statType === "gold" ? "Emas" : "ATK"}</div>
+        </div>
+        <div style="display:flex;gap:5px;">
+          <button class="btn btn-aether btn-eq" type="button" style="padding:5px 8px;font-size:10.5px;">Pasang</button>
+          <button class="btn btn-ghost btn-sl" type="button" style="padding:5px 8px;font-size:10.5px;">+${fmt(sellVal)}G</button>
+        </div>`;
+      card.querySelector(".btn-eq").addEventListener("click", () => {
+        const old = state.equipped[it.slot];
+        state.inventory = state.inventory.filter(x => x.id !== it.id);
+        if (old) state.inventory.push(old);
+        state.equipped[it.slot] = it;
+        sfx.buy();
+        saveGame();
+        renderEquipment();
+        updateHud();
+      });
+      card.querySelector(".btn-sl").addEventListener("click", () => {
+        state.inventory = state.inventory.filter(x => x.id !== it.id);
+        state.gold += sellVal;
+        sfx.coin();
+        saveGame();
+        renderEquipment();
+        updateHud();
+      });
+      invList.appendChild(card);
+    });
+  }
+
+  function renderCompanions() {
+    const row = safeEl("companions-row");
+    if (row) {
+      row.innerHTML = "";
+      COMPANIONS.forEach(c => {
+        if ((state.companions[c.id] || 0) > 0) {
+          const d = document.createElement("div");
+          d.className = "comp-mini";
+          d.innerHTML = `<svg viewBox="0 0 36 36" width="28" height="28"><circle cx="18" cy="18" r="10" fill="${c.color}" opacity="0.9"/><circle cx="15" cy="16" r="2" fill="#0f172a"/><circle cx="21" cy="16" r="2" fill="#0f172a"/></svg>`;
+          row.appendChild(d);
+        }
+      });
+    }
+    const list = safeEl("comp-list");
+    if (!list) return;
+    list.innerHTML = "";
+    COMPANIONS.forEach(c => {
+      const lv = state.companions[c.id] || 0;
+      const cost = Math.floor(c.baseCost * Math.pow(c.growth, lv));
+      const canBuy = state.gold >= cost;
+      const card = document.createElement("div");
+      card.className = "item-card";
+      card.innerHTML = `
+        <div class="item-left">
+          <div class="item-ico" style="border-color:${c.color}"><svg viewBox="0 0 24 24" width="20" height="20"><circle cx="12" cy="12" r="8" fill="${c.color}"/></svg></div>
+          <div class="item-info">
+            <div class="item-name">${c.name} <span class="lvl-tag">Lv ${lv}</span></div>
+            <div class="item-desc">${c.desc} • +${fmt(c.baseDps * (lv || 1))} DPS</div>
+          </div>
+        </div>
+        <button class="btn btn-emerald buy-btn" ${canBuy ? "" : "disabled"} type="button">
+          <span>${lv === 0 ? "Rekrut" : "Naik"}</span>
+          <small>${fmt(cost)}G</small>
+        </button>`;
+      card.querySelector("button").addEventListener("click", () => {
+        if (state.gold < cost) return;
+        state.gold -= cost;
+        state.companions[c.id] = lv + 1;
+        addQuestProg("upgrades", 1);
+        sfx.chest();
+        saveGame();
+        renderCompanions();
+        updateHud();
+      });
+      list.appendChild(card);
+    });
+  }
+
+  function renderPrestige() {
+    const gain = getPrestigeGain();
+    const gEl = safeEl("prestige-gain");
+    if (gEl) gEl.textContent = fmt(gain);
+    const gcEl = safeEl("prestige-gain-confirm");
+    if (gcEl) gcEl.textContent = fmt(gain);
+    const btn = safeEl("btn-prestige");
+    if (btn) btn.disabled = gain <= 0;
+
+    const list = safeEl("soul-relics-list");
+    if (!list) return;
+    list.innerHTML = "";
+    SOUL_RELICS.forEach(r => {
+      const lv = state.soulRelics[r.id] || 0;
+      const maxed = r.maxLv && lv >= r.maxLv;
+      const cost = Math.floor(r.baseCost * Math.pow(r.growth, lv));
+      const canBuy = !maxed && state.souls >= cost;
+      const card = document.createElement("div");
+      card.className = "item-card";
+      card.innerHTML = `
+        <div class="item-info">
+          <div class="item-name">${r.name} <span class="lvl-tag">Lv ${lv}${r.maxLv ? "/" + r.maxLv : ""}</span></div>
+          <div class="item-desc">${r.desc}</div>
+        </div>
+        <button class="btn btn-purple buy-btn" ${canBuy ? "" : "disabled"} type="button">
+          <span>${maxed ? "MAKS" : "Beli"}</span>
+          <small>${maxed ? "-" : fmt(cost) + " Jiwa"}</small>
+        </button>`;
+      card.querySelector("button").addEventListener("click", () => {
+        if (maxed || state.souls < cost) return;
+        state.souls -= cost;
+        state.soulRelics[r.id] = lv + 1;
+        sfx.buy();
+        saveGame();
+        renderPrestige();
+        updateHud();
+      });
+      list.appendChild(card);
+    });
+  }
+
+  function renderQuests() {
+    if (state.quests.date !== todayKey()) state.quests = createDefaultQuests();
+    const list = safeEl("quest-list");
+    if (!list) return;
+    list.innerHTML = "";
+    let completed = 0;
+    QUEST_TEMPLATES.forEach(q => {
+      const st = state.quests.items[q.id];
+      const done = st.prog >= q.target;
+      if (st.claimed) completed++;
+      const gReward = getStageGoldReward(state.stage, false) * q.goldMult;
+      const card = document.createElement("div");
+      card.className = "item-card";
+      card.innerHTML = `
+        <div class="item-info">
+          <div class="item-name">${q.title}</div>
+          <div class="item-desc">${q.desc} (${st.prog}/${q.target}) • +${fmt(gReward)}G, +${q.gems} Kristal</div>
+          <div class="q-prog-wrap"><div class="q-prog-fill" style="width:${Math.min(100, (st.prog / q.target) * 100)}%"></div></div>
+        </div>
+        <button class="btn ${st.claimed ? "btn-ghost" : done ? "btn-emerald" : "btn-ghost"}" ${(!done || st.claimed) ? "disabled" : ""} type="button">
+          ${st.claimed ? "✓" : done ? "Klaim" : "Jalan"}
+        </button>`;
+      card.querySelector("button").addEventListener("click", () => {
+        if (!done || st.claimed) return;
+        st.claimed = true;
+        state.gold += gReward;
+        state.gems += q.gems;
+        sfx.chest();
+        toast("Quest selesai! +" + fmt(gReward) + "G, +" + q.gems + " Kristal", "ok");
+        saveGame();
+        renderQuests();
+        updateHud();
+        updateBadges();
+      });
+      list.appendChild(card);
+    });
+    const fill = safeEl("quest-all-fill");
+    if (fill) fill.style.width = (completed / QUEST_TEMPLATES.length) * 100 + "%";
+    const bBtn = safeEl("btn-quest-bonus");
+    if (bBtn) {
+      bBtn.disabled = completed < QUEST_TEMPLATES.length || state.quests.bonusClaimed;
+      bBtn.textContent = state.quests.bonusClaimed ? "Selesai" : "Klaim";
+    }
+  }
+
+  function spawnConfetti(container) {
+    if (!container || state.settings.lowpow) return;
+    const cols = ["#fbbf24", "#38bdf8", "#34d399", "#f87171", "#c084fc"];
+    for (let i = 0; i < 18; i++) {
+      const c = document.createElement("div");
+      c.className = "confetti";
+      c.style.left = "50%";
+      c.style.top = "45%";
+      c.style.background = cols[i % cols.length];
+      c.style.setProperty("--cx", ((Math.random() - 0.5) * 200).toFixed(0) + "px");
+      c.style.setProperty("--cy", (Math.random() * 110 + 25).toFixed(0) + "px");
+      container.appendChild(c);
+      setTimeout(() => { if (c.parentNode) c.parentNode.removeChild(c); }, 980);
+    }
+  }
+
+  function renderDailyModal() {
+    const claimedToday = state.daily.lastClaimDate === todayKey();
+    const curDay = claimedToday ? state.daily.streakDay : (state.daily.streakDay >= 7 ? 1 : state.daily.streakDay + 1);
+    const rew = DAILY_REWARDS[Math.max(0, Math.min(6, curDay - 1))];
+    const dn = safeEl("streak-day-num");
+    if (dn) dn.textContent = curDay;
+    const pr = safeEl("daily-reward-preview");
+    if (pr) pr.textContent = rew.label;
+    const btn = safeEl("btn-claim-daily");
+    if (btn) {
+      btn.disabled = claimedToday;
+      btn.textContent = claimedToday ? "Sudah Diklaim Hari Ini" : "Buka Peti Harian";
+    }
+    const grid = safeEl("streak-grid");
+    if (grid) {
+      grid.innerHTML = "";
+      DAILY_REWARDS.forEach((r, i) => {
+        const dNum = i + 1;
+        const isClaimed = claimedToday ? dNum <= state.daily.streakDay : dNum < curDay;
+        const isToday = !claimedToday && dNum === curDay;
+        const cell = document.createElement("div");
+        cell.className = "streak-day" + (dNum === 7 ? " span2" : "") + (isClaimed ? " claimed" : "") + (isToday ? " today" : "");
+        cell.innerHTML = `<strong>Hari ${dNum}</strong><span class="gold-txt">+${r.gems}💎</span><span>${r.chest ? "Gear!" : "Emas"}</span>`;
+        grid.appendChild(cell);
+      });
+    }
+    updateBonusChestText();
+  }
+
+  function updateBonusChestText() {
+    const left = Math.max(0, (state.daily.bonusReadyAt - Date.now()) / 1000);
+    const desc = safeEl("bonus-chest-desc");
+    const btn = safeEl("btn-claim-bonus-chest");
+    if (!desc || !btn) return;
+    if (left <= 0) {
+      desc.textContent = "Siap dibuka! Emas + 15 Kristal";
+      btn.disabled = false;
+      btn.textContent = "Buka";
+    } else {
+      desc.textContent = "Tersedia dalam " + fmtTime(left);
+      btn.disabled = true;
+      btn.textContent = "Tunggu";
+    }
+  }
+
+  function renderShop() {
+    const list = safeEl("shop-list");
+    if (!list) return;
+    list.innerHTML = "";
+    if (shopTab === "boost") {
+      SHOP_BOOSTS.forEach(it => {
+        const card = document.createElement("div");
+        card.className = "item-card";
+        card.innerHTML = `<div class="item-info"><div class="item-name">${it.name}</div><div class="item-desc">${it.desc}</div></div>
+          <button class="btn btn-aether buy-btn" ${state.gems >= it.cost ? "" : "disabled"} type="button"><span>Beli</span><small>${it.cost} Kristal</small></button>`;
+        card.querySelector("button").addEventListener("click", () => {
+          if (state.gems < it.cost) return;
+          state.gems -= it.cost;
+          if (it.id === "bagGold") {
+            const g = getStageGoldReward(state.stage, false) * 40;
+            state.gold += g;
+            toast("+" + fmt(g) + " Emas diperoleh!", "ok");
+          } else {
+            state.buffs[it.id] = Math.max(state.buffs[it.id] || 0, 0) + 600;
+            toast(it.name + " aktif (+10 menit)!", "ok");
+          }
+          sfx.buy();
+          saveGame();
+          renderShop();
+          updateHud();
+        });
+        list.appendChild(card);
+      });
+    } else if (shopTab === "chest") {
+      const chests = [
+        { name: "Peti Biasa", desc: "1 perlengkapan acak", cost: 180 + (state.stage - 1) * 95, curr: "gold", rar: undefined },
+        { name: "Peti Epik", desc: "Dijamin minimal Epik!", cost: 40, curr: "gems", rar: 2 },
+        { name: "Peti Legendaris", desc: "Dijamin minimal Legendaris!", cost: 110, curr: "gems", rar: 3 }
+      ];
+      chests.forEach(ch => {
+        const can = ch.curr === "gold" ? state.gold >= ch.cost : state.gems >= ch.cost;
+        const card = document.createElement("div");
+        card.className = "item-card";
+        card.innerHTML = `<div class="item-info"><div class="item-name">${ch.name}</div><div class="item-desc">${ch.desc}</div></div>
+          <button class="btn ${ch.curr === "gold" ? "btn-gold" : "btn-aether"} buy-btn" ${can ? "" : "disabled"} type="button">
+            <span>Buka</span><small>${ch.curr === "gold" ? fmt(ch.cost) + "G" : ch.cost + " Kristal"}</small>
+          </button>`;
+        card.querySelector("button").addEventListener("click", () => {
+          if (ch.curr === "gold") { if (state.gold < ch.cost) return; state.gold -= ch.cost; }
+          else { if (state.gems < ch.cost) return; state.gems -= ch.cost; }
+          sfx.chest();
+          const roll = typeof ch.rar === "number" ? (Math.random() < 0.2 ? Math.min(4, ch.rar + 1) : ch.rar) : undefined;
+          generateItem(roll);
+          renderShop();
+          updateHud();
+        });
+        list.appendChild(card);
+      });
+    } else {
+      SHOP_RELICS.forEach(r => {
+        const lv = state.shopRelics[r.id] || 0;
+        const maxed = lv >= r.maxLv;
+        const cost = Math.floor(r.baseCost * Math.pow(r.growth, lv));
+        const card = document.createElement("div");
+        card.className = "item-card";
+        card.innerHTML = `<div class="item-info"><div class="item-name">${r.name} <span class="lvl-tag">Lv ${lv}/${r.maxLv}</span></div><div class="item-desc">${r.desc}</div></div>
+          <button class="btn btn-purple buy-btn" ${(!maxed && state.gems >= cost) ? "" : "disabled"} type="button">
+            <span>${maxed ? "MAKS" : "Beli"}</span><small>${maxed ? "-" : cost + " Kristal"}</small>
+          </button>`;
+        card.querySelector("button").addEventListener("click", () => {
+          if (maxed || state.gems < cost) return;
+          state.gems -= cost;
+          state.shopRelics[r.id] = lv + 1;
+          sfx.chest();
+          saveGame();
+          renderShop();
+          updateHud();
+        });
+        list.appendChild(card);
+      });
+    }
+  }
+
+  function renderBossList() {
+    const list = safeEl("boss-list");
+    if (!list) return;
+    list.innerHTML = "";
+    LEGEND_BOSSES.forEach(b => {
+      const wins = state.bossWins[b.id] || 0;
+      const card = document.createElement("div");
+      card.className = "item-card";
+      card.style.borderColor = wins > 0 ? "rgba(52,211,153,0.45)" : "rgba(248,113,113,0.38)";
+      card.innerHTML = `
+        <div class="item-info">
+          <div class="item-name">${b.name} ${wins > 0 ? `<span class="lvl-tag" style="color:#34d399;background:rgba(16,185,129,0.16);">🏆 ${wins}x</span>` : ""}</div>
+          <div class="item-desc">HP: ${fmt(b.hp)} • Saran DPS: ${fmt(b.recDps)}<br>Hadiah: +${b.rewardGems} Kristal, +${b.rewardSouls} Jiwa (perdana)</div>
+        </div>
+        <button class="btn btn-crimson" type="button">Tantang</button>`;
+      card.querySelector("button").addEventListener("click", () => {
+        legendBossId = b.id;
+        enemyRespawnTimer = 0;
+        spawnEnemy();
+        closeModal("modal-boss");
+        toast("Menantang " + b.name + "!", "warn");
+      });
+      list.appendChild(card);
+    });
+  }
+
+  function updateBadges() {
+    if (state.quests.date !== todayKey()) state.quests = createDefaultQuests();
+    let qReady = 0;
+    let qDone = 0;
+    QUEST_TEMPLATES.forEach(q => {
+      const st = state.quests.items[q.id];
+      if (st.claimed) qDone++;
+      else if (st.prog >= q.target) qReady++;
+    });
+    if (qDone === QUEST_TEMPLATES.length && !state.quests.bonusClaimed) qReady++;
+    const bq = safeEl("badge-quest");
+    if (bq) { bq.textContent = qReady; bq.classList.toggle("show", qReady > 0); }
+
+    let dReady = 0;
+    if (state.daily.lastClaimDate !== todayKey()) dReady++;
+    if (Date.now() >= state.daily.bonusReadyAt) dReady++;
+    const bd = safeEl("badge-daily");
+    if (bd) { bd.textContent = dReady; bd.classList.toggle("show", dReady > 0); }
+  }
+
+  function updateHud() {
+    const g = safeEl("hud-gold"); if (g) g.textContent = fmt(state.gold);
+    const gm = safeEl("hud-gems"); if (gm) gm.textContent = fmt(state.gems);
+    const s = safeEl("hud-souls"); if (s) s.textContent = fmt(state.souls);
+    const st = safeEl("hud-stage"); if (st) st.textContent = "Stage " + state.stage;
+    const wv = safeEl("hud-wave"); if (wv) wv.textContent = state.bossFailed ? "FARM" : (state.wave + "/5");
+    const dps = safeEl("hud-dps"); if (dps) dps.textContent = fmt(getDps());
+    const tap = safeEl("hud-tap"); if (tap) tap.textContent = fmt(getTapDamage());
+    const cr = safeEl("hud-crit"); if (cr) cr.textContent = getCritChance().toFixed(1) + "%";
+
+    const buffs = safeEl("buff-strip");
+    if (buffs) {
+      let html = "";
+      if (state.buffs.potAtk > 0) html += `<span class="buff-chip atk">2x ATK ${fmtTime(state.buffs.potAtk)}</span>`;
+      if (state.buffs.potGold > 0) html += `<span class="buff-chip gold">2x Emas ${fmtTime(state.buffs.potGold)}</span>`;
+      if (state.buffs.potSpeed > 0) html += `<span class="buff-chip">2x Spd ${fmtTime(state.buffs.potSpeed)}</span>`;
+      if (state.buffs.fury > 0) html += `<span class="buff-chip atk">Amukan ${fmtTime(state.buffs.fury)}</span>`;
+      if (state.buffs.golden > 0) html += `<span class="buff-chip gold">Harta ${fmtTime(state.buffs.golden)}</span>`;
+      buffs.innerHTML = html;
+    }
+
+    SKILLS.forEach((sk, i) => {
+      const btn = safeEl("skill-" + i);
+      const ov = safeEl("skill-cd-" + i);
+      if (btn) btn.classList.toggle("locked", state.stage < sk.unlockStage);
+      if (ov) {
+        const cd = state.skillCds[i];
+        if (state.stage < sk.unlockStage) { ov.textContent = "St." + sk.unlockStage; ov.classList.add("show"); }
+        else if (cd > 0) { ov.textContent = Math.ceil(cd) + "d"; ov.classList.add("show"); }
+        else { ov.classList.remove("show"); }
+      }
+    });
+    const acBtn = safeEl("btn-autocast");
+    const acLbl = safeEl("autocast-lbl");
+    if (acBtn) acBtn.classList.toggle("on", state.autoCast);
+    if (acLbl) acLbl.textContent = state.autoCast ? "NYALA" : "MATI";
+  }
+
+  function openModal(id) {
+    const m = safeEl(id);
+    if (!m) return;
+    if (id === "modal-quest") renderQuests();
+    if (id === "modal-daily") renderDailyModal();
+    if (id === "modal-shop") renderShop();
+    if (id === "modal-boss") renderBossList();
+    if (id === "modal-settings") syncSettingsUi();
+    m.classList.add("open");
+  }
+
+  function closeModal(id) {
+    const m = safeEl(id);
+    if (m) m.classList.remove("open");
+  }
+
+  function syncSettingsUi() {
+    const s = state.settings;
+    const setCk = (id, v) => { const e = safeEl(id); if (e) e.checked = v; };
+    setCk("opt-sfx", s.sfx);
+    setCk("opt-bgm", s.bgm);
+    setCk("opt-dmg", s.dmg);
+    setCk("opt-shake", s.shake);
+    setCk("opt-lowpow", s.lowpow);
+    const as = safeEl("autosave-status");
+    if (as) as.textContent = "Auto-Save aktif • " + (lastSavedTime ? "Tersimpan " + lastSavedTime : "Siap");
+  }
+
+  /* ==================== MAIN GAME LOOP ==================== */
+  let secAcc = 0;
+  let saveAcc = 0;
+
+  function gameTick() {
+    const now = Date.now();
+    let dt = (now - lastTick) / 1000;
+    lastTick = now;
+    if (dt < 0) dt = 0;
+    if (dt > 1) dt = 1;
+
+    // Buffs & skill cooldowns
+    Object.keys(state.buffs).forEach(k => { if (state.buffs[k] > 0) state.buffs[k] = Math.max(0, state.buffs[k] - dt); });
+    for (let i = 0; i < 4; i++) {
+      if (state.skillCds[i] > 0) state.skillCds[i] = Math.max(0, state.skillCds[i] - dt);
+      else if (state.autoCast && state.stage >= SKILLS[i].unlockStage && activeEnemy && enemyRespawnTimer <= 0) {
+        castSkill(i);
+      }
+    }
+
+    // Respawn / combat
+    if (enemyRespawnTimer > 0) {
+      enemyRespawnTimer -= dt;
+      if (enemyRespawnTimer <= 0) spawnEnemy();
+    } else if (activeEnemy) {
+      const dps = getDps();
+      if (dps > 0) damageEnemy(dps * dt, false, false);
+      if (activeEnemy && activeEnemy.isBoss) {
+        activeEnemy.timer -= dt;
+        if (activeEnemy.timer <= 0) {
+          if (activeEnemy.isLegend) {
+            toast("Waktu habis! Bos Legendaris kabur.", "err");
+            legendBossId = null;
+          } else {
+            state.bossFailed = true;
+            state.wave = 4;
+            toast("Waktu bos habis! Farming dulu lalu tekan Lawan Bos.", "warn");
+          }
+          spawnEnemy();
+          saveGame();
+        }
+        updateEnemyHpBar();
+      }
+    }
+
+    secAcc += dt;
+    if (secAcc >= 0.35) {
+      secAcc = 0;
+      updateHud();
+      if (uiDirty) {
+        uiDirty = false;
+        const activePane = document.querySelector(".tab-pane.active");
+        if (activePane) {
+          if (activePane.id === "tab-upgrade") renderUpgrades();
+          if (activePane.id === "tab-comp") renderCompanions();
+          if (activePane.id === "tab-prestige") renderPrestige();
+        }
+      }
+      // Quest midnight countdown
+      const qc = safeEl("quest-countdown");
+      if (qc) {
+        const d = new Date();
+        const mid = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1, 0, 0, 0);
+        qc.textContent = fmtTime((mid - d) / 1000);
+      }
+      if (safeEl("modal-daily") && safeEl("modal-daily").classList.contains("open")) {
+        updateBonusChestText();
+      }
+      updateBadges();
+    }
+
+    saveAcc += dt;
+    if (saveAcc >= 3) {
+      saveAcc = 0;
+      saveGame();
+    }
+  }
+
+  /* ==================== EXPORT / IMPORT ==================== */
+  function buildExportString() {
+    saveGame();
+    const json = JSON.stringify(state);
+    return EXPORT_PREFIX + b64EncodeUtf8(json);
+  }
+
+  function validateImportText(rawText) {
+    const txt = String(rawText || "").trim();
+    if (!txt) return { ok: false, err: "Kode impor masih kosong." };
+    try {
+      let jsonStr = txt;
+      if (txt.startsWith(EXPORT_PREFIX)) {
+        jsonStr = b64DecodeUtf8(txt.slice(EXPORT_PREFIX.length).trim());
+      }
+      const parsed = JSON.parse(jsonStr);
+      if (!parsed || typeof parsed !== "object" || typeof parsed.stage === "undefined") {
+        return { ok: false, err: "Format save tidak dikenali." };
+      }
+      const clean = sanitizeState(parsed);
+      return { ok: true, state: clean };
+    } catch (e) {
+      return { ok: false, err: "Kode cadangan rusak atau tidak valid." };
+    }
+  }
+
+  /* ==================== LOADING SCREEN (ANTI-STUCK) ==================== */
+  let loadClosed = false;
+  let loadTimer = null;
+  let loadFailsafe = null;
+
+  function finishLoading() {
+    if (loadClosed) return;
+    loadClosed = true;
+    if (loadTimer) { clearInterval(loadTimer); loadTimer = null; }
+    if (loadFailsafe) { clearTimeout(loadFailsafe); loadFailsafe = null; }
+    const fill = safeEl("load-bar-fill");
+    const pct = safeEl("load-percent");
+    if (fill) fill.style.width = "100%";
+    if (pct) pct.textContent = "100%";
+    const scr = safeEl("loading-screen");
+    if (scr) scr.classList.add("hidden");
+  }
+
+  function startLoadingScreen() {
+    let prog = 0;
+    let tipIdx = 0;
+    const fill = safeEl("load-bar-fill");
+    const pct = safeEl("load-percent");
+    const tip = safeEl("load-tip");
+    if (tip) tip.textContent = TIPS[0];
+
+    const skip = safeEl("btn-skip-load");
+    if (skip) skip.addEventListener("click", finishLoading);
+
+    // Failsafe unconditional max 2.5 seconds
+    loadFailsafe = setTimeout(finishLoading, 2500);
+
+    loadTimer = setInterval(() => {
+      prog += 11 + Math.random() * 9;
+      if (prog >= 100) {
+        finishLoading();
+        return;
+      }
+      if (fill) fill.style.width = Math.min(99, prog).toFixed(0) + "%";
+      if (pct) pct.textContent = Math.min(99, Math.floor(prog)) + "%";
+      if (tip && Math.floor(prog / 32) > tipIdx) {
+        tipIdx = Math.floor(prog / 32);
+        tip.textContent = TIPS[tipIdx % TIPS.length];
+      }
+    }, 150);
+  }
+
+  /* ==================== BIND EVENTS ==================== */
+  function bindEvents() {
+    const arena = safeEl("arena-wrap");
+    if (arena) {
+      arena.addEventListener("click", (e) => {
+        if (e.target.closest("button")) return;
+        handleArenaTap();
+      });
+    }
+
+    const retryBtn = safeEl("btn-boss-retry");
+    if (retryBtn) retryBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      state.bossFailed = false;
+      state.wave = 5;
+      spawnEnemy();
+      toast("Menantang ulang Bos Stage " + state.stage + "!", "warn");
+    });
+
+    const exitBtn = safeEl("btn-boss-exit");
+    if (exitBtn) exitBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      legendBossId = null;
+      spawnEnemy();
+      toast("Kembali ke Stage " + state.stage, "");
+    });
+
+    // Quick Nav
+    const qMap = [
+      ["btn-open-quest", "modal-quest"],
+      ["btn-open-daily", "modal-daily"],
+      ["btn-open-shop", "modal-shop"],
+      ["btn-open-boss", "modal-boss"],
+      ["btn-open-settings", "modal-settings"]
+    ];
+    qMap.forEach(([bid, mid]) => {
+      const b = safeEl(bid);
+      if (b) b.addEventListener("click", () => { ensureAudio(); openModal(mid); });
+    });
+
+    document.querySelectorAll("[data-close]").forEach(btn => {
+      btn.addEventListener("click", () => closeModal(btn.getAttribute("data-close")));
+    });
+    document.querySelectorAll(".modal-backdrop").forEach(bd => {
+      bd.addEventListener("click", (e) => {
+        if (e.target === bd && bd.id !== "modal-offline") bd.classList.remove("open");
+      });
+    });
+
+    // Skills
+    for (let i = 0; i < 4; i++) {
+      const sb = safeEl("skill-" + i);
+      if (sb) sb.addEventListener("click", () => { ensureAudio(); castSkill(i); });
+    }
+    const ac = safeEl("btn-autocast");
+    if (ac) ac.addEventListener("click", () => {
+      state.autoCast = !state.autoCast;
+      saveGame();
+      updateHud();
+      toast("Auto-Cast " + (state.autoCast ? "AKTIF" : "NONAKTIF"), state.autoCast ? "ok" : "");
+    });
+
+    // Bottom tabs
+    document.querySelectorAll(".ptab").forEach(tab => {
+      tab.addEventListener("click", () => {
+        const target = tab.getAttribute("data-tab");
+        document.querySelectorAll(".ptab").forEach(t => t.classList.toggle("active", t === tab));
+        document.querySelectorAll(".tab-pane").forEach(p => p.classList.toggle("active", p.id === "tab-" + target));
+        if (target === "upgrade") renderUpgrades();
+        if (target === "equip") renderEquipment();
+        if (target === "comp") renderCompanions();
+        if (target === "prestige") renderPrestige();
+      });
+    });
+
+    // Buy multiplier
+    document.querySelectorAll(".mult-btn").forEach(mb => {
+      mb.addEventListener("click", () => {
+        buyMult = mb.getAttribute("data-mult");
+        document.querySelectorAll(".mult-btn").forEach(x => x.classList.toggle("active", x === mb));
+        renderUpgrades();
+      });
+    });
+
+    // Equip buttons
+    const ae = safeEl("btn-auto-equip");
+    if (ae) ae.addEventListener("click", autoEquipBest);
+    const gg = safeEl("btn-gacha-gold");
+    if (gg) gg.addEventListener("click", () => {
+      const cost = 180 + (state.stage - 1) * 95;
+      if (state.gold < cost) { toast("Emas belum cukup!", "err"); return; }
+      state.gold -= cost;
+      sfx.chest();
+      generateItem();
+      updateHud();
+    });
+    const gm = safeEl("btn-gacha-gem");
+    if (gm) gm.addEventListener("click", () => {
+      if (state.gems < 40) { toast("Kristal Aether belum cukup!", "err"); return; }
+      state.gems -= 40;
+      sfx.chest();
+      generateItem(Math.random() < 0.22 ? 3 : 2);
+      updateHud();
+    });
+
+    // Prestige
+    const pBtn = safeEl("btn-prestige");
+    const pBox = safeEl("prestige-confirm");
+    if (pBtn && pBox) pBtn.addEventListener("click", () => { if (getPrestigeGain() > 0) pBox.classList.add("show"); });
+    const pNo = safeEl("btn-prestige-no");
+    if (pNo && pBox) pNo.addEventListener("click", () => pBox.classList.remove("show"));
+    const pYes = safeEl("btn-prestige-yes");
+    if (pYes) pYes.addEventListener("click", () => {
+      const gain = getPrestigeGain();
+      if (gain <= 0) return;
+      state.souls += gain;
+      state.totalPrestiges += 1;
+      state.gold = 0;
+      state.stage = 1;
+      state.wave = 1;
+      state.bossFailed = false;
+      state.upgrades = { tap: 0, dps: 0, crit: 0, critDmg: 0, gold: 0 };
+      state.companions = { fairy: 0, fox: 0, miniDragon: 0 };
+      legendBossId = null;
+      if (pBox) pBox.classList.remove("show");
+      sfx.chest();
+      toast("Reinkarnasi berhasil! +" + fmt(gain) + " Pecahan Jiwa", "ok");
+      saveGame();
+      spawnEnemy();
+      renderPrestige();
+      renderUpgrades();
+      renderCompanions();
+      updateHud();
+    });
+
+    // Quest Bonus
+    const qb = safeEl("btn-quest-bonus");
+    if (qb) qb.addEventListener("click", () => {
+      const doneAll = QUEST_TEMPLATES.every(q => state.quests.items[q.id].claimed);
+      if (!doneAll || state.quests.bonusClaimed) return;
+      state.quests.bonusClaimed = true;
+      state.gems += 60;
+      generateItem(Math.random() < 0.25 ? 3 : 2);
+      sfx.chest();
+      toast("Bonus semua quest diklaim! +60 Kristal & Gear Epik", "ok");
+      saveGame();
+      renderQuests();
+      updateHud();
+      updateBadges();
+    });
+
+    // Daily Chests
+    const cd = safeEl("btn-claim-daily");
+    if (cd) cd.addEventListener("click", () => {
+      if (state.daily.lastClaimDate === todayKey()) return;
+      const nextDay = state.daily.streakDay >= 7 ? 1 : state.daily.streakDay + 1;
+      const rew = DAILY_REWARDS[nextDay - 1];
+      const goldGain = getStageGoldReward(state.stage, false) * rew.goldMult;
+      state.gold += goldGain;
+      state.gems += rew.gems;
+      state.daily.lastClaimDate = todayKey();
+      state.daily.streakDay = nextDay;
+      if (rew.chest) {
+        const rIdx = rew.rarity === "legend" ? 3 : rew.rarity === "epic" ? 2 : 1;
+        generateItem(rIdx);
+      }
+      const ch = safeEl("daily-chest-svg");
+      if (ch) { ch.classList.remove("shake"); void ch.offsetWidth; ch.classList.add("shake"); }
+      spawnConfetti(safeEl("chest-hero-box"));
+      sfx.chest();
+      toast("Hari " + nextDay + "! +" + fmt(goldGain) + "G, +" + rew.gems + " Kristal", "ok");
+      saveGame();
+      renderDailyModal();
+      updateHud();
+      updateBadges();
+    });
+
+    const bc = safeEl("btn-claim-bonus-chest");
+    if (bc) bc.addEventListener("click", () => {
+      if (Date.now() < state.daily.bonusReadyAt) return;
+      const goldGain = getStageGoldReward(state.stage, false) * 12;
+      state.gold += goldGain;
+      state.gems += 15;
+      state.daily.bonusReadyAt = Date.now() + 15 * 60 * 1000;
+      sfx.chest();
+      toast("Peti Bonus! +" + fmt(goldGain) + "G, +15 Kristal", "ok");
+      saveGame();
+      renderDailyModal();
+      updateHud();
+      updateBadges();
+    });
+
+    // Shop sub-tabs
+    document.querySelectorAll(".sub-tab").forEach(st => {
+      st.addEventListener("click", () => {
+        shopTab = st.getAttribute("data-shoptab");
+        document.querySelectorAll(".sub-tab").forEach(x => x.classList.toggle("active", x === st));
+        renderShop();
+      });
+    });
+
+    // Settings toggles
+    const bindOpt = (id, key, cb) => {
+      const el = safeEl(id);
+      if (!el) return;
+      el.addEventListener("change", () => {
+        state.settings[key] = el.checked;
+        if (cb) cb();
+        saveGame();
+      });
+    };
+    bindOpt("opt-sfx", "sfx");
+    bindOpt("opt-bgm", "bgm", () => { ensureAudio(); syncBgm(); });
+    bindOpt("opt-dmg", "dmg");
+    bindOpt("opt-shake", "shake");
+    bindOpt("opt-lowpow", "lowpow");
+
+    // Export / Import
+    const exCopy = safeEl("btn-export-copy");
+    if (exCopy) exCopy.addEventListener("click", () => {
+      const code = buildExportString();
+      const ta = safeEl("export-textarea");
+      if (ta) ta.value = code;
+      copyText(code, "Kode cadangan disalin!");
+    });
+
+    const exFile = safeEl("btn-export-file");
+    if (exFile) exFile.addEventListener("click", () => {
+      try {
+        const code = JSON.stringify(state, null, 2);
+        const blob = new Blob([code], { type: "application/json" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = "kronik_aether_save_v" + APP_VERSION + ".json";
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        toast("Mengunduh file cadangan .json", "ok");
+      } catch (e) {
+        toast("Gagal unduh file, gunakan tombol Ekspor & Salin.", "warn");
+      }
+    });
+
+    const imPrep = safeEl("btn-import-prep");
+    const imBox = safeEl("import-confirm");
+    const imTxt = safeEl("import-confirm-text");
+    if (imPrep) imPrep.addEventListener("click", () => {
+      const ta = safeEl("export-textarea");
+      const res = validateImportText(ta ? ta.value : "");
+      if (!res.ok) { toast(res.err, "err"); return; }
+      pendingImportState = res.state;
+      if (imTxt) imTxt.textContent = "Data valid ditemukan (Stage " + res.state.stage + ", " + fmt(res.state.gold) + "G, " + fmt(res.state.gems) + " Kristal). Yakin ingin menimpa progres saat ini?";
+      if (imBox) imBox.classList.add("show");
+    });
+
+    const imFile = safeEl("input-import-file");
+    if (imFile) imFile.addEventListener("change", () => {
+      const file = imFile.files && imFile.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const ta = safeEl("export-textarea");
+        if (ta) ta.value = String(reader.result || "");
+        const res = validateImportText(reader.result);
+        if (!res.ok) { toast(res.err, "err"); return; }
+        pendingImportState = res.state;
+        if (imTxt) imTxt.textContent = "File valid (Stage " + res.state.stage + ", " + fmt(res.state.gold) + "G). Timpa progres saat ini?";
+        if (imBox) imBox.classList.add("show");
+      };
+      reader.readAsText(file);
+      imFile.value = "";
+    });
+
+    const imNo = safeEl("btn-import-no");
+    if (imNo && imBox) imNo.addEventListener("click", () => { pendingImportState = null; imBox.classList.remove("show"); });
+    const imYes = safeEl("btn-import-yes");
+    if (imYes) imYes.addEventListener("click", () => {
+      if (!pendingImportState) return;
+      state = pendingImportState;
+      pendingImportState = null;
+      legendBossId = null;
+      if (imBox) imBox.classList.remove("show");
+      saveGame();
+      syncBgm();
+      syncSettingsUi();
+      spawnEnemy();
+      renderUpgrades();
+      renderEquipment();
+      renderCompanions();
+      renderPrestige();
+      updateHud();
+      updateBadges();
+      toast("Data berhasil diimpor!", "ok");
+    });
+
+    // Reset
+    const rPrep = safeEl("btn-reset-prep");
+    const rBox = safeEl("reset-confirm");
+    if (rPrep && rBox) rPrep.addEventListener("click", () => rBox.classList.add("show"));
+    const rNo = safeEl("btn-reset-no");
+    if (rNo && rBox) rNo.addEventListener("click", () => rBox.classList.remove("show"));
+    const rYes = safeEl("btn-reset-yes");
+    if (rYes) rYes.addEventListener("click", () => {
+      safeStorage.remove(SAVE_KEY);
+      state = defaultState();
+      legendBossId = null;
+      if (rBox) rBox.classList.remove("show");
+      saveGame();
+      syncBgm();
+      syncSettingsUi();
+      spawnEnemy();
+      renderUpgrades();
+      renderEquipment();
+      renderCompanions();
+      renderPrestige();
+      updateHud();
+      updateBadges();
+      toast("Seluruh progres telah direset.", "warn");
+    });
+
+    // Copy IG inside Settings
+    const cIg = safeEl("btn-copy-ig");
+    if (cIg) cIg.addEventListener("click", () => copyText("@calon_senshuu", "Instagram @calon_senshuu disalin!"));
+
+    // Offline claim
+    const offBtn = safeEl("btn-claim-offline");
+    if (offBtn) offBtn.addEventListener("click", () => closeModal("modal-offline"));
+
+    // Auto-Save lifecycle hooks
+    document.addEventListener("visibilitychange", () => { if (document.hidden) saveGame(); });
+    window.addEventListener("beforeunload", saveGame);
+    window.addEventListener("pagehide", saveGame);
+  }
+
+  /* ==================== INIT ==================== */
+  let pendingOffline = null;
+  function checkOfflineReward() {
+    const awaySec = Math.min(8 * 3600, Math.floor((Date.now() - state.lastSeen) / 1000));
+    const dps = getDps();
+    if (awaySec >= 60 && dps > 0) {
+      const avgHp = Math.max(1, getStageEnemyHp(state.stage, false));
+      const estKills = Math.floor((dps * awaySec * 0.55) / avgHp);
+      const goldGain = Math.max(getStageGoldReward(state.stage, false), estKills * getStageGoldReward(state.stage, false));
+      pendingOffline = { awaySec, estKills, goldGain };
+      state.gold += goldGain;
+      const dEl = safeEl("offline-duration");
+      if (dEl) dEl.textContent = fmtTime(awaySec);
+      const gEl = safeEl("offline-gold");
+      if (gEl) gEl.textContent = fmt(goldGain);
+      const kEl = safeEl("offline-kills");
+      if (kEl) kEl.textContent = "≈ " + fmt(estKills) + " monster dikalahkan";
+      openModal("modal-offline");
+    }
+  }
+
+  function initGame() {
+    try {
+      startLoadingScreen();
+      const loaded = loadGame();
+      if (loaded) state = loaded;
+      renderStars();
+      bindEvents();
+      spawnEnemy();
+      renderUpgrades();
+      renderEquipment();
+      renderCompanions();
+      renderPrestige();
+      updateHud();
+      updateBadges();
+      syncBgm();
+      checkOfflineReward();
+      saveGame();
+      lastTick = Date.now();
+      setInterval(gameTick, 100);
+    } catch (err) {
+      finishLoading();
+    }
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", initGame);
+  } else {
+    initGame();
+  }
+})();
+</script>
+</body>
+</html>
